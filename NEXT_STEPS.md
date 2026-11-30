@@ -44,6 +44,10 @@ pairs; OA-ICP's MAD cutoff only helps on the clean bunny (outdoors kappa=12, i.e
    classifier on OA-ICP's own self-verified solutions (no ground truth) to predict which
    nearest-neighbour pairs are reliable at any pose, and use it in place of the MAD cutoff; aims at
    OA-ICP's failure at poor initial poses. Full design: [docs/learned_selection.md](docs/learned_selection.md).
+   **Prototype done (bunny, Semantic3D, real pairs):** at 45-60° starts success rises from 3-23% to
+   50-57%; on real station pairs 48% -> 56% (ground-truth-label reference 64%, best of all methods).
+   Results in sections 11-12 of the design doc; next: more training data, self-training, a stricter
+   teacher check, scene-level split.
 1. **Learned global pose + local refinement** (~1 h). Start GICP and OA-ICP from GeoTransformer's
    pose instead of the identity, and score the composed pose. Tests whether local methods fix
    GeoTransformer's coarse rotation (0.34 deg median outdoors) and where it fails (real pairs).

@@ -212,3 +212,63 @@ Median rotation error: Learned (SSL) 1.35°, with refine 0.37°.
 
 **Not done yet:** Semantic3D and the real pairs (H6), the full 600-trial test, calibration, soft
 weights, ablations, and timing on an idle machine.
+
+## 12. Prototype results (Semantic3D and real station pairs, 30 Nov 2026)
+
+Run: `python learned_selection.py --dataset semantic3d --n-train 200` (about 10 min on 10 workers).
+Same design as the bunny demo: 200 training trials (seeds 2000-2199, random conditions, yaw 5-60°),
+threshold chosen on the Semantic3D dev set (0.7 for both models), OA-ICP teacher with κ = 12. Tested
+on the 210 trials of the yaw sweep and combined conditions, and on all 200 real station-pair trials,
+which were never used for training or tuning. Outputs: `results/semantic3d/learned/`.
+
+**Teacher.** Self-checks accepted 58 of 200 trials, of which only 76% were truly correct: 24% teacher
+noise, against 6% on the bunny. Outdoors, forward and backward runs can agree on the same wrong
+solution (flat ground, repeated structure); in one trial they agreed to 2.3° while both were 53° off.
+Self-supervised labels: 261,000 pairs. Ground-truth reference labels: 900,000 pairs.
+
+**Controlled pairs, success (%), identical trials:**
+
+| Start (yaw) | OA-ICP | Learned (SSL) | SSL + refine | GT + refine | GICP | KC | GeoTransformer |
+|---|---|---|---|---|---|---|---|
+| 5° | 80 | 87 | 87 | 93 | 87 | 90 | 100 |
+| 15° | 67 | 93 | 93 | 97 | 93 | 80 | 100 |
+| 30° | 53 | 77 | 77 | 73 | 83 | 80 | 93 |
+| 45° | 23 | 57 | 57 | 60 | 57 | 57 | 97 |
+| 60° | 7 | 53 | 53 | 43 | 20 | 47 | 100 |
+| combined 15° | 40 | 53 | 53 | 57 | 77 | 43 | 63 |
+| combined 30° | 30 | 40 | 43 | 50 | 80 | 40 | 80 |
+| **all 210: success / strict** | 43 / 42 | 66 / 64 | 66 / 66 | 68 / 66 | 71 / 69 | 62 / 61 | 91 / 78 |
+
+**Real station pairs, success (%) by start yaw (5 pairs × 10 seeds per cell):**
+
+| Start (yaw) | OA-ICP | Learned (SSL) | SSL + refine | GT + refine | GICP | KC | GeoTransformer |
+|---|---|---|---|---|---|---|---|
+| 5° | 66 | 66 | 66 | 74 | 70 | 72 | 36 |
+| 15° | 76 | 64 | 68 | 68 | 66 | 60 | 32 |
+| 30° | 46 | 46 | 56 | 62 | 66 | 58 | 32 |
+| 45° | 4 | 30 | 32 | 52 | 22 | 26 | 34 |
+| **all 200: success / strict** | 48 / 46 | 52 / 51 | 56 / 55 | **64 / 64** | 56 / 56 | 54 / 51 | 34 / 17 |
+
+Per pair, SSL + refine is at least as good as OA-ICP on every pair, but no method registers Bildstein
+3→1 (13% overlap) except by chance.
+
+**Reading.**
+- H4 holds outdoors as well: success at 45-60° rises from 7-23% to 53-57% on controlled pairs, and
+  from 4% to 32% at 45° on real pairs. Unlike on the bunny, the learned rule is already precise on its
+  own here (strict 64%), so the refine step adds little (66%).
+- H5 (self-supervised vs ground-truth labels): 66 vs 68% on controlled pairs despite 24% teacher noise,
+  but 56 vs 64% on the real pairs. Label noise matters most where the data differ from the training
+  distribution.
+- H6 (transfer to real pairs, no real pairs in training): partly supported. SSL + refine improves
+  OA-ICP (48 → 56%) and ties GICP (56%); the ground-truth-label model reaches 64%, the best of all
+  methods on real pairs. At a 15° start the learned rule is below OA-ICP (68 vs 76%).
+- GICP still leads in the combined conditions (77-80%), and the pretrained GeoTransformer dominates
+  controlled pairs (91%) but not real ones (34%).
+- Cost: 2.5-3.4 s per registration (OA-ICP 0.3 s), from per-iteration features and classifier calls;
+  measured in a parallel run, so indicative only.
+
+**Caveats.** One run, 200 training trials, a coarse threshold grid; training and test pairs come from
+the same eight scans (seed-level split, section 3), so the controlled-pair gains may be optimistic.
+The real pairs are the cleaner test. Next: more training trials, self-training rounds to reduce teacher
+bias toward easy cases, a stricter teacher check (e.g. agreement with a second method such as GICP),
+and the scene-level split.

@@ -1,0 +1,5 @@
+factor,level,ICP,OA-ICP,Learned-ICP (SSL),Learned-ICP (SSL)+refine,Learned-ICP (GT labels),Learned-ICP (GT labels)+refine,TrICP-auto,Welsch-ICP,KC,CPD,GICP,GeoTransformer
+yaw,15.0,40.0,76.0,64.0,68.0,68.0,68.0,60.0,48.0,60.0,34.0,66.0,32.0
+yaw,30.0,36.0,46.0,46.0,56.0,58.0,62.0,56.0,38.0,58.0,28.0,66.0,32.0
+yaw,45.0,22.0,4.0,30.0,32.0,48.0,52.0,24.0,26.0,26.0,8.0,22.0,34.0
+yaw,5.0,40.0,66.0,66.0,66.0,74.0,74.0,70.0,52.0,72.0,28.0,70.0,36.0

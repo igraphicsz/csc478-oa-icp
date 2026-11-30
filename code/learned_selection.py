@@ -1,6 +1,7 @@
 """Self-supervised learned correspondence selection: prototype on the bunny.
 
-    python learned_selection.py [--n-train 100] [--stage all|labels|train|dev|test]
+    python learned_selection.py [--dataset bunny|semantic3d] [--n-train 100]
+                                [--stage all|labels|train|dev|dev_refine|test]
 
 Design: ../docs/learned_selection.md. Stages:
   labels  run the OA-ICP teacher on training trials (seeds 2000+), keep the
@@ -12,7 +13,8 @@ Design: ../docs/learned_selection.md. Stages:
   dev     pick the probability threshold on dev seeds 1000-1019.
   test    run Learned-ICP on test trials (rotation sweep + base) and compare
           with the stored results of the other methods on identical trials.
-Writes ../results/bunny/learned/.
+Writes ../results/<dataset>/learned/. For semantic3d the test also runs the
+real station pairs (never used for training or tuning).
 """
 import argparse
 import json
@@ -36,23 +38,36 @@ from oaicp.evaluate import metrics
 from oaicp.features import pair_features, FEATURE_NAMES
 from oaicp.geometry import rotation, random_unit, rotation_error_deg
 from oaicp.trials import TrialSpec, make_trial
-from run_experiments import DATASETS
+from oaicp.scenes import CrossSpec, make_cross_trial
+from run_experiments import DATASETS, cross_pairs
 
+# dataset: set with --dataset (exported as LS_DATASET so worker processes see it)
+DS = os.environ.get('LS_DATASET', 'bunny')
+CFG = DATASETS[DS]
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'results' / 'bunny' / 'learned'
-TUNED = json.loads((ROOT / 'results' / 'bunny' / 'tuning.json').read_text())
+OUT = ROOT / 'results' / DS / 'learned'
+TUNED = json.loads((ROOT / 'results' / DS / 'tuning.json').read_text())
 KAPPA = TUNED['kappa']
+WORKERS = max(1, (os.cpu_count() or 2) - 2)
+if DS == 'semantic3d':                  # each worker caches the scans (~0.4 GB)
+    WORKERS = min(WORKERS, int(os.environ.get('S3D_WORKERS', 10)))
 
 TRAIN_GRID = dict(overlap=[0.3, 0.5, 0.7, 0.9], outlier=[0.0, 0.1, 0.2, 0.3, 0.4],
-                  noise=[0.0, 0.05, 0.1, 0.2])
+                  noise=CFG['sweeps']['noise'])
 N_PERTURB, N_ITERATES, PAIRS_PER_POSE = 10, 5, 300
 POS_R, NEG_R = 2.0, 4.0            # label radii, in median point spacings
 CHECK_ROT_DEG, CHECK_TRANS_FRAC = 1.0, 0.01
 
 
+def make(spec, seed):
+    if isinstance(spec, CrossSpec):
+        return make_cross_trial(spec, seed)
+    return CFG['make'](spec, seed)
+
+
 def train_spec(seed):
     rng = np.random.default_rng([seed, 77])
-    return TrialSpec(overlap=float(rng.choice(TRAIN_GRID['overlap'])),
+    return CFG['Spec'](overlap=float(rng.choice(TRAIN_GRID['overlap'])),
                      outlier=float(rng.choice(TRAIN_GRID['outlier'])),
                      noise=float(rng.choice(TRAIN_GRID['noise'])),
                      rot_deg=float(rng.uniform(5, 60)))
@@ -123,7 +138,7 @@ def make_rows(tr, R_star, t_star, iterates, s, rng):
 
 
 def _label_task(seed):
-    tr = make_trial(train_spec(seed), seed)
+    tr = make(train_spec(seed), seed)
     rng = np.random.default_rng(seed)
     fwd, info, s = teacher(tr)
     out = {'info': dict(seed=seed, **info)}
@@ -138,7 +153,7 @@ def stage_labels(n_train):
     OUT.mkdir(parents=True, exist_ok=True)
     seeds = list(range(2000, 2000 + n_train))
     t0 = time.time()
-    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+    with Pool(WORKERS) as pool:
         res = pool.map(_label_task, seeds, chunksize=2)
     infos = pd.DataFrame([r['info'] for r in res])
     infos.to_csv(OUT / 'teacher.csv', index=False)
@@ -156,8 +171,8 @@ def stage_train():
     for kind in ('ssl', 'gt'):
         z = np.load(OUT / f'labels_{kind}.npz')
         clf = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.1, max_leaf_nodes=31,
-                                             early_stopping=True, validation_fraction=0.1, class_weight='balanced',
-                                             random_state=0)
+                                             early_stopping=True, validation_fraction=0.1,
+                                             class_weight='balanced', random_state=0)
         t0 = time.time()
         clf.fit(z['X'], z['y'])
         joblib.dump(clf, OUT / f'model_{kind}.joblib')
@@ -177,7 +192,7 @@ def _model(kind):
 
 def _eval_task(args):
     experiment, factor, level, spec, seed, variants = args
-    tr = make_trial(spec, seed)
+    tr = make(spec, seed)
     rows = []
     for name, kind, thr in variants:
         res = M.learned_icp(tr.P, tr.Q, _model(kind), thr=thr, seed=seed)
@@ -195,16 +210,21 @@ def _eval_task(args):
 
 
 def run(tasks):
-    with Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+    with Pool(WORKERS) as pool:
         return pd.DataFrame([r for rows in pool.imap_unordered(_eval_task, tasks) for r in rows])
 
 
+def dev_tasks(variants):
+    return [('dev', 'dev', 0, s, seed, variants) for s in CFG['dev'] for seed in range(1000, 1020)]
+
+
 def stage_dev():
+    """Threshold choice and the refine check on the dev set (one pass)."""
     variants = [(f'{k}@{t}', k, t) for k in ('ssl', 'gt') for t in THRS]
-    tasks = [('dev', 'dev', 0, s, seed, variants) for s in DATASETS['bunny']['dev'] for seed in range(1000, 1020)]
-    df = run(tasks)
+    df = run(dev_tasks(variants))
     df.to_csv(OUT / 'dev.csv', index=False)
-    summ = df.groupby('method').agg(success=('success', 'mean'), med_rot=('e_rot', 'median'))
+    summ = df.groupby('method').agg(success=('success', 'mean'), strict=('strict', 'mean'),
+                                    med_rot=('e_rot', 'median'))
     print(summ.round(3).to_string())
     best = {}
     for k in ('ssl', 'gt'):
@@ -216,47 +236,72 @@ def stage_dev():
 
 def stage_dev_refine():
     best = json.loads((OUT / 'thresholds.json').read_text())
-    variants = [(f'{k}@{best[k]}', k, best[k]) for k in ('ssl', 'gt')] +                [(f'{k}@{best[k]}+refine', k, best[k]) for k in ('ssl', 'gt')]
-    tasks = [('dev', 'dev', 0, s, seed, variants) for s in DATASETS['bunny']['dev'] for seed in range(1000, 1020)]
-    df = run(tasks)
+    variants = [(f'{k}@{best[k]}', k, best[k]) for k in ('ssl', 'gt')]
+    variants += [(f'{k}@{best[k]}+refine', k, best[k]) for k in ('ssl', 'gt')]
+    df = run(dev_tasks(variants))
     df.to_csv(OUT / 'dev_refine.csv', index=False)
     print(df.groupby('method')[['success', 'strict']].mean().round(3).to_string())
+
+
+SHOW = ['ICP', 'OA-ICP', 'Learned-ICP (SSL)', 'Learned-ICP (SSL)+refine', 'Learned-ICP (GT labels)',
+        'Learned-ICP (GT labels)+refine', 'TrICP-auto', 'Welsch-ICP', 'KC', 'CPD', 'GICP',
+        'GeoTransformer']
+
+
+def summarise(df, base, name):
+    allm = pd.concat([base, df], ignore_index=True)
+    allm['level'] = allm.level.astype(str)
+    sub = allm[allm.method.isin(SHOW)]
+    t = sub.pivot_table(index=['factor', 'level'], columns='method', values='success', aggfunc='mean')
+    t = (100 * t[[m for m in SHOW if m in t.columns]]).round(0)
+    print(f'== {name}: success (%)')
+    print(t.to_string())
+    s = sub.groupby('method')[['success', 'strict']].mean().round(3)
+    print(s.loc[[m for m in SHOW if m in s.index]].to_string())
+    t.to_csv(OUT / f'{name}_summary.csv')
 
 
 def stage_test():
     best = json.loads((OUT / 'thresholds.json').read_text())
     variants = [('Learned-ICP (SSL)', 'ssl', best['ssl']), ('Learned-ICP (GT labels)', 'gt', best['gt']),
-                ('Learned-ICP (SSL)+refine', 'ssl', best['ssl']), ('Learned-ICP (GT labels)+refine', 'gt', best['gt'])]
-    cfg = DATASETS['bunny']
+                ('Learned-ICP (SSL)+refine', 'ssl', best['ssl']),
+                ('Learned-ICP (GT labels)+refine', 'gt', best['gt'])]
     tasks = []
-    for lv in cfg['sweeps']['rot_deg']:
-        spec = TrialSpec(**{**cfg['base'].__dict__, 'rot_deg': lv})
+    for lv in CFG['sweeps']['rot_deg']:
+        spec = CFG['Spec'](**{**CFG['base'].__dict__, 'rot_deg': lv})
         tasks += [('sweep', 'rot_deg', lv, spec, seed, variants) for seed in range(30)]
-    for name, spec in cfg['combined'].items():
+    for name, spec in CFG['combined'].items():
         tasks += [('combined', 'combined', name, spec, seed, variants) for seed in range(30)]
     df = run(tasks)
     df.to_csv(OUT / 'test.csv', index=False)
-    base = pd.read_csv(ROOT / 'results' / 'bunny' / 'main.csv')
-    base = base[base.factor.isin(['rot_deg', 'combined'])]
-    allm = pd.concat([base, df], ignore_index=True)
-    allm['level'] = allm.level.astype(str)
-    show = ['ICP', 'OA-ICP', 'Learned-ICP (SSL)', 'Learned-ICP (SSL)+refine', 'Learned-ICP (GT labels)',
-            'Learned-ICP (GT labels)+refine', 'TrICP-auto',
-            'Welsch-ICP', 'KC', 'CPD', 'GICP', 'GeoTransformer']
-    t = allm[allm.method.isin(show)].pivot_table(index=['factor', 'level'], columns='method',
-                                                 values='success', aggfunc='mean')
-    t = (100 * t[[m for m in show if m in t.columns]]).round(0)
-    print(t.to_string())
-    strict = allm[allm.method.isin(show)].groupby('method')[['success', 'strict']].mean().round(3)
-    print(strict.loc[[m for m in show if m in strict.index]].to_string())
-    t.to_csv(OUT / 'test_summary.csv')
+    base = pd.read_csv(ROOT / 'results' / DS / 'main.csv')
+    summarise(df, base[base.factor.isin(['rot_deg', 'combined'])], 'test')
+    if DS == 'semantic3d':
+        # real station pairs: never used for training or tuning (H6)
+        tasks = []
+        for pair in cross_pairs():
+            for rot in (5.0, 15.0, 30.0, 45.0):
+                spec = CrossSpec(pair=pair, rot_deg=rot)
+                tasks += [('cross', pair, rot, spec, seed, variants) for seed in range(10)]
+        dc = run(tasks)
+        dc.to_csv(OUT / 'cross.csv', index=False)
+        bc = pd.read_csv(ROOT / 'results' / 'cross' / 'main.csv')
+        dc['factor'], bc['factor'] = 'yaw', 'yaw'
+        dc['level'], bc['level'] = dc.level.astype(float), bc.spec_rot_deg.astype(float)
+        summarise(dc, bc, 'cross')
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
+    ap.add_argument('--dataset', default='bunny', choices=['bunny', 'semantic3d'])
     ap.add_argument('--n-train', type=int, default=100)
-    ap.add_argument('--stage', default='all', choices=['all', 'labels', 'train', 'dev', 'dev_refine', 'test'])
+    ap.add_argument('--stage', default='all',
+                    choices=['all', 'labels', 'train', 'dev', 'dev_refine', 'test'])
     a = ap.parse_args()
+    if a.dataset != DS:            # re-run with the dataset fixed for this and the worker processes
+        import subprocess, sys
+        env = dict(os.environ, LS_DATASET=a.dataset)
+        sys.exit(subprocess.call([sys.executable] + sys.argv, env=env))
     if a.stage in ('all', 'labels'):
         stage_labels(a.n_train)
     if a.stage in ('all', 'train'):
