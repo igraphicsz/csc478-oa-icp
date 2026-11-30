@@ -1,0 +1,11 @@
+# Classical methods, experiments and analysis (Python 3.10-3.12; tested with 3.11).
+# GeoTransformer has its own environment: setup/setup_geotransformer.sh
+numpy==2.3.1
+scipy==1.16.0
+pandas==2.3.0
+matplotlib==3.10.6
+pillow==11.3.0
+open3d==0.20.0        # Generalized ICP, point-to-plane ICP, FPFH/RANSAC reference poses
+probreg==0.3.8        # Coherent Point Drift
+py7zr==1.1.4          # unpack Semantic3D .7z archives
+pymupdf               # optional: render report pages to images

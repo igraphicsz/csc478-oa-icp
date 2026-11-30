@@ -1,0 +1,24 @@
+# large data, downloaded / generated per machine
+/data/
+*.7z
+code/**/__pycache__/
+__pycache__/
+
+# kept locally, not in the repo (by choice)
+report/
+figures/
+old_v1/
+*.pdf
+reply_to_instructor.md
+
+# logs and scratch
+results/*.log
+results/*/analysis.err
+*.partial.npz
+
+# stale first-version outputs (bunny-only run), superseded by results/<dataset>/
+/results/main.csv
+/results/timing.csv
+/results/tuning.csv
+/results/tuning.json
+/results/numbers.json

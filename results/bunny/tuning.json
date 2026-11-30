@@ -1,0 +1,8 @@
+{
+  "cpd_w": 0.05,
+  "gicp_factor": 2.0,
+  "kappa": 2.5,
+  "p2plane_factor": 2.0,
+  "xi": 0.6,
+  "dev_trials": 120
+}
