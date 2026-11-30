@@ -249,8 +249,8 @@ Self-supervised labels: 261,000 pairs. Ground-truth reference labels: 900,000 pa
 | 45° | 4 | 30 | 32 | 52 | 22 | 26 | 34 |
 | **all 200: success / strict** | 48 / 46 | 52 / 51 | 56 / 55 | **64 / 64** | 56 / 56 | 54 / 51 | 34 / 17 |
 
-Per pair, SSL + refine is at least as good as OA-ICP on every pair, but no method registers Bildstein
-3→1 (13% overlap) except by chance.
+Per pair, SSL + refine beats OA-ICP on the four Domfountain and Untermaederbrunnen pairs (e.g. 72 vs
+52% on Untermaederbrunnen); on Bildstein 3→1 (13% overlap) every method is at 0-2%.
 
 **Reading.**
 - H4 holds outdoors as well: success at 45-60° rises from 7-23% to 53-57% on controlled pairs, and
