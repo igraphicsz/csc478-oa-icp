@@ -1,6 +1,6 @@
 # Direction 1: self-supervised learned correspondence selection (design)
 
-Status: design, not implemented. Written 30 Nov 2026 after the main study.
+Status: design written 30 Nov 2026; a small bunny prototype is implemented (section 11).
 
 ## 1. Motivation (from our own results)
 
@@ -164,3 +164,51 @@ and writing, mostly on the CPU; no GPU needed.
   colleagues, 2021 (UnsupervisedR&R; "Bootstrap Your Own Correspondences"); verify venues.
 - Already cited in the report: robust kernel weighting (Zhang, Yao, Deng 2022; Tsin and Kanade 2004),
   adaptive thresholds (Zhang 1994; Masuda et al. 1996).
+
+## 11. Prototype results (bunny, 30 Nov 2026)
+
+Code: `code/oaicp/features.py`, `code/learned_selection.py`, `select_learned` / `learned_icp` in
+`code/oaicp/methods.py`. Run: `python learned_selection.py --n-train 200` (all stages, about 10 min
+on 22 workers). Outputs in `results/bunny/learned/` (label files are not in git; rerun `--stage labels`).
+
+Scale of the demo: 200 training trials (seeds 2000-2199, random conditions, start rotation 5-60°),
+hard selection only, no calibration, threshold from {0.3, 0.5, 0.7, 0.9} on the dev set (0.7 for both
+models). Tested on the 210 bunny test trials of the rotation sweep and the combined conditions,
+identical to the report's trials.
+
+**Teacher.** The self-checks accepted 69 of 200 trials; 94% of those were truly correct (6% label
+noise from wrong but self-consistent teacher solutions). Self-supervised labels: 310,500 pairs (23%
+positive). Ground-truth reference labels from all 200 trials: 900,000 pairs (13% positive).
+
+**Success rate (%) by start rotation, identical trials:**
+
+| Start | OA-ICP | Learned (SSL) | Learned (SSL) + refine | Learned (GT) + refine | GICP | KC |
+|---|---|---|---|---|---|---|
+| 5° | 100 | 100 | 100 | 100 | 100 | 100 |
+| 15° | 100 | 100 | 100 | 100 | 100 | 100 |
+| 30° | 77 | 87 | 87 | 93 | 90 | 97 |
+| 45° | 40 | 60 | 63 | 80 | 67 | 90 |
+| 60° | 3 | 50 | 57 | 77 | 47 | 73 |
+| combined 15° | 70 | 73 | 77 | 67 | 87 | 53 |
+| combined 30° | 57 | 60 | 63 | 53 | 87 | 50 |
+
+**Over these 210 trials** (success / strict success): OA-ICP 64 / 50; Learned (SSL) 76 / 16;
+Learned (SSL) + refine 78 / 62; Learned (GT) + refine 81 / 68; GICP 82 / 68; KC 81 / 36.
+Median rotation error: Learned (SSL) 1.35°, with refine 0.37°.
+
+**Reading.**
+- H4 is supported in this demo: learned selection makes OA-ICP's loop robust to poor starts
+  (60°: 3% → 50-57%) without hurting small starts.
+- On its own the learned rule is imprecise (strict 16%): it keeps looser pairs. A final OA-ICP pass at
+  full resolution from the learned pose ("+ refine") restores precision (strict 62%, above OA-ICP's
+  50%). This variant was added after seeing the first test results; the dev set confirms it
+  (dev strict 0.47 → 0.88 for SSL), but it should be presented as post hoc.
+- H5: self-supervised labels are 3 points below ground-truth labels overall with refine (78 vs 81),
+  but 17-20 points below at 45-60°. Likely cause: the teacher only accepts trials it solved, which are
+  the easier ones, so hard cases are under-represented in the self-supervised labels. Self-training
+  rounds (section 6) target exactly this.
+- Cost: about 1.4 s per registration against OA-ICP's 0.13 s (both from parallel runs), from
+  per-iteration feature extraction and classifier calls in Python.
+
+**Not done yet:** Semantic3D and the real pairs (H6), the full 600-trial test, calibration, soft
+weights, ablations, and timing on an idle machine.

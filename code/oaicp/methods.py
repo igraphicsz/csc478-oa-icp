@@ -232,3 +232,27 @@ def oa_icp(P, Q, kappa=2.0, reciprocal=True, pyramid=True, record=False, seed=0,
 
 def mad_only(P, Q, kappa=2.0, **kw):
     return oa_icp(P, Q, kappa=kappa, reciprocal=False, pyramid=False, **kw)
+
+
+# ---------------------------------------------------------------- learned selection (prototype)
+
+def select_learned(model, thr=0.5, min_keep=MIN_PAIRS):
+    """Keep pairs whose predicted inlier probability is >= thr (see
+    docs/learned_selection.md). If fewer than min_keep pass, keep the
+    min_keep most probable, so a poor start does not stop the run."""
+    from .features import pair_features
+
+    def rule(Pk, d, j, ctx):
+        prob = model.predict_proba(pair_features(Pk, d, j, ctx))[:, 1]
+        keep = np.nonzero(prob >= thr)[0]
+        if len(keep) < min_keep:
+            keep = np.argsort(-prob)[:min_keep]
+        ctx['rho_tau'] = float(np.mean(prob >= thr))
+        return keep
+    return rule
+
+
+def learned_icp(P, Q, model, thr=0.5, pyramid=True, record=False, seed=0, **_):
+    levels = PYRAMID if pyramid else (1.0,)
+    return _register(P, Q, select_learned(model, thr), pyramid=levels,
+                     needs_tree_P=True, record=record, seed=seed)

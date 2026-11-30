@@ -22,3 +22,6 @@ results/*/analysis.err
 /results/tuning.csv
 /results/tuning.json
 /results/numbers.json
+
+# learned-selection label files (regenerate with learned_selection.py --stage labels)
+results/*/learned/labels_*.npz

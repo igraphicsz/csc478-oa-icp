@@ -8,4 +8,5 @@ pillow==11.3.0
 open3d==0.20.0        # Generalized ICP, point-to-plane ICP, FPFH/RANSAC reference poses
 probreg==0.3.8        # Coherent Point Drift
 py7zr==1.1.4          # unpack Semantic3D .7z archives
+scikit-learn==1.9.1   # learned correspondence selection (saved models need this version)
 pymupdf               # optional: render report pages to images
