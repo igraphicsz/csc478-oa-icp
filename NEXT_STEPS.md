@@ -40,6 +40,10 @@ pairs; OA-ICP's MAD cutoff only helps on the clean bunny (outdoors kappa=12, i.e
 
 ## Experiments worth adding (in order of value for effort)
 
+0. **Chosen next: self-supervised learned correspondence selection** (~2 days, CPU). Train a
+   classifier on OA-ICP's own self-verified solutions (no ground truth) to predict which
+   nearest-neighbour pairs are reliable at any pose, and use it in place of the MAD cutoff; aims at
+   OA-ICP's failure at poor initial poses. Full design: [docs/learned_selection.md](docs/learned_selection.md).
 1. **Learned global pose + local refinement** (~1 h). Start GICP and OA-ICP from GeoTransformer's
    pose instead of the identity, and score the composed pose. Tests whether local methods fix
    GeoTransformer's coarse rotation (0.34 deg median outdoors) and where it fails (real pairs).
