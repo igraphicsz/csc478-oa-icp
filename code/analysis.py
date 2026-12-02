@@ -235,8 +235,11 @@ def table_overall(ds, df, tm):
         rt = (np.median(tm[(tm.method == m) & (tm.experiment == exp0)].runtime_ms)
               if tm is not None and m in set(tm.method) else np.median(s.runtime_ms))
         out[m] = dict(success=succ, strict=strict, med_rot=rot, runtime=float(rt))
+        # Without a separate idle-machine timing run, the main run's times (many processes in
+        # parallel) are not comparable with the other datasets, so the table shows none.
+        rt_s = f'{rt:.0f}' if tm is not None else '--'
         lines.append(f'{LABELS[m]} & {100 * succ[0]:.0f} \\scriptsize[{100 * succ[1]:.0f}, {100 * succ[2]:.0f}] & '
-                     f'{100 * strict[0]:.0f} & {rot[0]:.2f} & {rt:.0f} \\\\')
+                     f'{100 * strict[0]:.0f} & {rot[0]:.2f} & {rt_s} \\\\')
     (TAB / f'{ds}_overall.tex').write_text(
         '\\begin{tabular}{lrrrr}\n\\toprule\nMethod & Success (\\%) & Strict (\\%) & Median $e_R$ ($^\\circ$) & '
         'Runtime (ms) \\\\\n\\midrule\n' + '\n'.join(lines) + '\n\\bottomrule\n\\end{tabular}\n', encoding='utf-8')
