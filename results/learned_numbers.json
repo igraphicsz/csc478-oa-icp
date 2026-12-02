@@ -1,0 +1,643 @@
+{
+ "bunny": {
+  "OA-ICP": {
+   "success": [
+    0.638095238095238,
+    0.5714285714285714,
+    0.7
+   ],
+   "strict": 0.49523809523809526,
+   "n": 210
+  },
+  "Learned-ICP (SSL)": {
+   "success": [
+    0.7571428571428571,
+    0.7,
+    0.8142857142857143
+   ],
+   "strict": 0.16190476190476188,
+   "n": 210
+  },
+  "Learned-ICP (SSL)+refine": {
+   "success": [
+    0.780952380952381,
+    0.7238095238095238,
+    0.8380952380952381
+   ],
+   "strict": 0.6190476190476191,
+   "n": 210
+  },
+  "Learned-ICP (GT labels)+refine": {
+   "success": [
+    0.8142857142857143,
+    0.7571428571428571,
+    0.8666666666666667
+   ],
+   "strict": 0.680952380952381,
+   "n": 210
+  },
+  "GICP": {
+   "success": [
+    0.8238095238095238,
+    0.7714285714285715,
+    0.8761904761904762
+   ],
+   "strict": 0.6761904761904762,
+   "n": 210
+  },
+  "KC": {
+   "success": [
+    0.8047619047619048,
+    0.7523809523809524,
+    0.8571428571428571
+   ],
+   "strict": 0.3619047619047619,
+   "n": 210
+  },
+  "GeoTransformer": {
+   "success": [
+    0.46190476190476193,
+    0.3952380952380952,
+    0.5333333333333333
+   ],
+   "strict": 0.02857142857142857,
+   "n": 210
+  },
+  "paired": {
+   "Learned-ICP (SSL)+refine - OA-ICP": [
+    0.14285714285714285,
+    0.06666666666666667,
+    0.21428571428571427
+   ],
+   "Learned-ICP (SSL)+refine - GICP": [
+    -0.04285714285714286,
+    -0.10952380952380952,
+    0.023809523809523808
+   ],
+   "Learned-ICP (SSL) - OA-ICP": [
+    0.11904761904761904,
+    0.04750000000000001,
+    0.19047619047619047
+   ],
+   "Learned-ICP (GT labels)+refine - Learned-ICP (SSL)+refine": [
+    0.03333333333333333,
+    -0.03333333333333333,
+    0.1
+   ]
+  },
+  "by_condition": [
+   {
+    "factor": "combined",
+    "level": "hard-15deg",
+    "GICP": 87.0,
+    "GeoTransformer": 13.0,
+    "KC": 53.0,
+    "Learned-ICP (GT labels)+refine": 67.0,
+    "Learned-ICP (SSL)": 73.0,
+    "Learned-ICP (SSL)+refine": 77.0,
+    "OA-ICP": 70.0
+   },
+   {
+    "factor": "combined",
+    "level": "hard-30deg",
+    "GICP": 87.0,
+    "GeoTransformer": 7.0,
+    "KC": 50.0,
+    "Learned-ICP (GT labels)+refine": 53.0,
+    "Learned-ICP (SSL)": 60.0,
+    "Learned-ICP (SSL)+refine": 63.0,
+    "OA-ICP": 57.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "15.0",
+    "GICP": 100.0,
+    "GeoTransformer": 93.0,
+    "KC": 100.0,
+    "Learned-ICP (GT labels)+refine": 100.0,
+    "Learned-ICP (SSL)": 100.0,
+    "Learned-ICP (SSL)+refine": 100.0,
+    "OA-ICP": 100.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "30.0",
+    "GICP": 90.0,
+    "GeoTransformer": 67.0,
+    "KC": 97.0,
+    "Learned-ICP (GT labels)+refine": 93.0,
+    "Learned-ICP (SSL)": 87.0,
+    "Learned-ICP (SSL)+refine": 87.0,
+    "OA-ICP": 77.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "45.0",
+    "GICP": 67.0,
+    "GeoTransformer": 33.0,
+    "KC": 90.0,
+    "Learned-ICP (GT labels)+refine": 80.0,
+    "Learned-ICP (SSL)": 60.0,
+    "Learned-ICP (SSL)+refine": 63.0,
+    "OA-ICP": 40.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "5.0",
+    "GICP": 100.0,
+    "GeoTransformer": 100.0,
+    "KC": 100.0,
+    "Learned-ICP (GT labels)+refine": 100.0,
+    "Learned-ICP (SSL)": 100.0,
+    "Learned-ICP (SSL)+refine": 100.0,
+    "OA-ICP": 100.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "60.0",
+    "GICP": 47.0,
+    "GeoTransformer": 10.0,
+    "KC": 73.0,
+    "Learned-ICP (GT labels)+refine": 77.0,
+    "Learned-ICP (SSL)": 50.0,
+    "Learned-ICP (SSL)+refine": 57.0,
+    "OA-ICP": 3.0
+   }
+  ],
+  "teacher": {
+   "trials": 200,
+   "accepted": 69,
+   "correct_of_accepted": 0.9420289855072463,
+   "ssl_pairs": 310500,
+   "ssl_positive": 0.2255523349436393
+  }
+ },
+ "semantic3d": {
+  "OA-ICP": {
+   "success": [
+    0.42857142857142855,
+    0.3619047619047619,
+    0.49523809523809526
+   ],
+   "strict": 0.41904761904761906,
+   "n": 210
+  },
+  "Learned-ICP (SSL)": {
+   "success": [
+    0.6571428571428571,
+    0.5904761904761905,
+    0.7142857142857143
+   ],
+   "strict": 0.638095238095238,
+   "n": 210
+  },
+  "Learned-ICP (SSL)+refine": {
+   "success": [
+    0.6619047619047619,
+    0.5952380952380952,
+    0.7238095238095238
+   ],
+   "strict": 0.657142857142857,
+   "n": 210
+  },
+  "Learned-ICP (GT labels)+refine": {
+   "success": [
+    0.6761904761904762,
+    0.6142857142857143,
+    0.7333333333333333
+   ],
+   "strict": 0.6619047619047619,
+   "n": 210
+  },
+  "GICP": {
+   "success": [
+    0.7095238095238096,
+    0.6476190476190476,
+    0.7666666666666667
+   ],
+   "strict": 0.6857142857142857,
+   "n": 210
+  },
+  "KC": {
+   "success": [
+    0.6238095238095238,
+    0.5571428571428572,
+    0.6857142857142857
+   ],
+   "strict": 0.6047619047619047,
+   "n": 210
+  },
+  "GeoTransformer": {
+   "success": [
+    0.9047619047619048,
+    0.8666666666666667,
+    0.9428571428571428
+   ],
+   "strict": 0.7809523809523811,
+   "n": 210
+  },
+  "paired": {
+   "Learned-ICP (SSL)+refine - OA-ICP": [
+    0.23333333333333334,
+    0.16654761904761906,
+    0.3047619047619048
+   ],
+   "Learned-ICP (SSL)+refine - GICP": [
+    -0.047619047619047616,
+    -0.12380952380952381,
+    0.02857142857142857
+   ],
+   "Learned-ICP (SSL) - OA-ICP": [
+    0.22857142857142856,
+    0.1619047619047619,
+    0.3047619047619048
+   ],
+   "Learned-ICP (GT labels)+refine - Learned-ICP (SSL)+refine": [
+    0.014285714285714285,
+    -0.05249999999999999,
+    0.08571428571428572
+   ]
+  },
+  "by_condition": [
+   {
+    "factor": "combined",
+    "level": "hard-15deg",
+    "GICP": 77.0,
+    "GeoTransformer": 63.0,
+    "KC": 43.0,
+    "Learned-ICP (GT labels)+refine": 57.0,
+    "Learned-ICP (SSL)": 53.0,
+    "Learned-ICP (SSL)+refine": 53.0,
+    "OA-ICP": 40.0
+   },
+   {
+    "factor": "combined",
+    "level": "hard-30deg",
+    "GICP": 80.0,
+    "GeoTransformer": 80.0,
+    "KC": 40.0,
+    "Learned-ICP (GT labels)+refine": 50.0,
+    "Learned-ICP (SSL)": 40.0,
+    "Learned-ICP (SSL)+refine": 43.0,
+    "OA-ICP": 30.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "15.0",
+    "GICP": 93.0,
+    "GeoTransformer": 100.0,
+    "KC": 80.0,
+    "Learned-ICP (GT labels)+refine": 97.0,
+    "Learned-ICP (SSL)": 93.0,
+    "Learned-ICP (SSL)+refine": 93.0,
+    "OA-ICP": 67.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "30.0",
+    "GICP": 83.0,
+    "GeoTransformer": 93.0,
+    "KC": 80.0,
+    "Learned-ICP (GT labels)+refine": 73.0,
+    "Learned-ICP (SSL)": 77.0,
+    "Learned-ICP (SSL)+refine": 77.0,
+    "OA-ICP": 53.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "45.0",
+    "GICP": 57.0,
+    "GeoTransformer": 97.0,
+    "KC": 57.0,
+    "Learned-ICP (GT labels)+refine": 60.0,
+    "Learned-ICP (SSL)": 57.0,
+    "Learned-ICP (SSL)+refine": 57.0,
+    "OA-ICP": 23.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "5.0",
+    "GICP": 87.0,
+    "GeoTransformer": 100.0,
+    "KC": 90.0,
+    "Learned-ICP (GT labels)+refine": 93.0,
+    "Learned-ICP (SSL)": 87.0,
+    "Learned-ICP (SSL)+refine": 87.0,
+    "OA-ICP": 80.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "60.0",
+    "GICP": 20.0,
+    "GeoTransformer": 100.0,
+    "KC": 47.0,
+    "Learned-ICP (GT labels)+refine": 43.0,
+    "Learned-ICP (SSL)": 53.0,
+    "Learned-ICP (SSL)+refine": 53.0,
+    "OA-ICP": 7.0
+   }
+  ],
+  "teacher": {
+   "trials": 200,
+   "accepted": 58,
+   "correct_of_accepted": 0.7586206896551724,
+   "ssl_pairs": 261000,
+   "ssl_positive": 0.11910727969348658
+  }
+ },
+ "semantic3d_test": {
+  "OA-ICP": {
+   "success": [
+    0.37142857142857144,
+    0.3047619047619048,
+    0.44285714285714284
+   ],
+   "strict": 0.3619047619047619,
+   "n": 210
+  },
+  "Learned-ICP (SSL)": {
+   "success": [
+    0.5190476190476191,
+    0.44761904761904764,
+    0.580952380952381
+   ],
+   "strict": 0.5142857142857142,
+   "n": 210
+  },
+  "Learned-ICP (SSL)+refine": {
+   "success": [
+    0.5333333333333333,
+    0.4666666666666667,
+    0.6
+   ],
+   "strict": 0.5285714285714286,
+   "n": 210
+  },
+  "Learned-ICP (GT labels)+refine": {
+   "success": [
+    0.5571428571428572,
+    0.49047619047619045,
+    0.6238095238095238
+   ],
+   "strict": 0.5428571428571428,
+   "n": 210
+  },
+  "GICP": {
+   "success": [
+    0.5857142857142857,
+    0.5238095238095238,
+    0.6476190476190476
+   ],
+   "strict": 0.5380952380952381,
+   "n": 210
+  },
+  "KC": {
+   "success": [
+    0.5238095238095238,
+    0.45714285714285713,
+    0.5904761904761905
+   ],
+   "strict": 0.5047619047619047,
+   "n": 210
+  },
+  "GeoTransformer": {
+   "success": [
+    0.8476190476190476,
+    0.8,
+    0.8952380952380953
+   ],
+   "strict": 0.7047619047619048,
+   "n": 210
+  },
+  "paired": {
+   "Learned-ICP (SSL)+refine - OA-ICP": [
+    0.1619047619047619,
+    0.09523809523809523,
+    0.22857142857142856
+   ],
+   "Learned-ICP (SSL)+refine - GICP": [
+    -0.05238095238095238,
+    -0.13333333333333333,
+    0.02857142857142857
+   ],
+   "Learned-ICP (SSL) - OA-ICP": [
+    0.14761904761904762,
+    0.08095238095238096,
+    0.21428571428571427
+   ],
+   "Learned-ICP (GT labels)+refine - Learned-ICP (SSL)+refine": [
+    0.023809523809523808,
+    -0.0380952380952381,
+    0.08571428571428572
+   ]
+  },
+  "by_condition": [
+   {
+    "factor": "combined",
+    "level": "hard-15deg",
+    "GICP": 60.0,
+    "GeoTransformer": 73.0,
+    "KC": 43.0,
+    "Learned-ICP (GT labels)+refine": 37.0,
+    "Learned-ICP (SSL)": 20.0,
+    "Learned-ICP (SSL)+refine": 20.0,
+    "OA-ICP": 30.0
+   },
+   {
+    "factor": "combined",
+    "level": "hard-30deg",
+    "GICP": 57.0,
+    "GeoTransformer": 63.0,
+    "KC": 30.0,
+    "Learned-ICP (GT labels)+refine": 30.0,
+    "Learned-ICP (SSL)": 40.0,
+    "Learned-ICP (SSL)+refine": 43.0,
+    "OA-ICP": 20.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "15.0",
+    "GICP": 73.0,
+    "GeoTransformer": 87.0,
+    "KC": 80.0,
+    "Learned-ICP (GT labels)+refine": 87.0,
+    "Learned-ICP (SSL)": 87.0,
+    "Learned-ICP (SSL)+refine": 87.0,
+    "OA-ICP": 70.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "30.0",
+    "GICP": 73.0,
+    "GeoTransformer": 97.0,
+    "KC": 67.0,
+    "Learned-ICP (GT labels)+refine": 70.0,
+    "Learned-ICP (SSL)": 60.0,
+    "Learned-ICP (SSL)+refine": 63.0,
+    "OA-ICP": 40.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "45.0",
+    "GICP": 37.0,
+    "GeoTransformer": 90.0,
+    "KC": 40.0,
+    "Learned-ICP (GT labels)+refine": 57.0,
+    "Learned-ICP (SSL)": 60.0,
+    "Learned-ICP (SSL)+refine": 63.0,
+    "OA-ICP": 27.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "5.0",
+    "GICP": 83.0,
+    "GeoTransformer": 87.0,
+    "KC": 73.0,
+    "Learned-ICP (GT labels)+refine": 73.0,
+    "Learned-ICP (SSL)": 77.0,
+    "Learned-ICP (SSL)+refine": 77.0,
+    "OA-ICP": 63.0
+   },
+   {
+    "factor": "rot_deg",
+    "level": "60.0",
+    "GICP": 27.0,
+    "GeoTransformer": 97.0,
+    "KC": 33.0,
+    "Learned-ICP (GT labels)+refine": 37.0,
+    "Learned-ICP (SSL)": 20.0,
+    "Learned-ICP (SSL)+refine": 20.0,
+    "OA-ICP": 10.0
+   }
+  ]
+ },
+ "cross": {
+  "OA-ICP": {
+   "success": [
+    0.48,
+    0.41,
+    0.55
+   ],
+   "strict": 0.46,
+   "n": 200
+  },
+  "Learned-ICP (SSL)": {
+   "success": [
+    0.515,
+    0.45,
+    0.58
+   ],
+   "strict": 0.505,
+   "n": 200
+  },
+  "Learned-ICP (SSL)+refine": {
+   "success": [
+    0.555,
+    0.485,
+    0.625
+   ],
+   "strict": 0.55,
+   "n": 200
+  },
+  "Learned-ICP (GT labels)+refine": {
+   "success": [
+    0.64,
+    0.575,
+    0.705
+   ],
+   "strict": 0.64,
+   "n": 200
+  },
+  "GICP": {
+   "success": [
+    0.56,
+    0.495,
+    0.63
+   ],
+   "strict": 0.56,
+   "n": 200
+  },
+  "KC": {
+   "success": [
+    0.54,
+    0.47,
+    0.605
+   ],
+   "strict": 0.51,
+   "n": 200
+  },
+  "GeoTransformer": {
+   "success": [
+    0.335,
+    0.27,
+    0.405
+   ],
+   "strict": 0.165,
+   "n": 200
+  },
+  "paired": {
+   "Learned-ICP (SSL)+refine - OA-ICP": [
+    0.075,
+    0.01,
+    0.145
+   ],
+   "Learned-ICP (SSL)+refine - GICP": [
+    -0.005,
+    -0.07,
+    0.06
+   ],
+   "Learned-ICP (SSL) - OA-ICP": [
+    0.035,
+    -0.04,
+    0.105
+   ],
+   "Learned-ICP (GT labels)+refine - Learned-ICP (SSL)+refine": [
+    0.085,
+    0.02,
+    0.15
+   ]
+  },
+  "by_condition": [
+   {
+    "level": "15.0",
+    "GICP": 66.0,
+    "GeoTransformer": 32.0,
+    "KC": 60.0,
+    "Learned-ICP (GT labels)+refine": 68.0,
+    "Learned-ICP (SSL)": 64.0,
+    "Learned-ICP (SSL)+refine": 68.0,
+    "OA-ICP": 76.0
+   },
+   {
+    "level": "30.0",
+    "GICP": 66.0,
+    "GeoTransformer": 32.0,
+    "KC": 58.0,
+    "Learned-ICP (GT labels)+refine": 62.0,
+    "Learned-ICP (SSL)": 46.0,
+    "Learned-ICP (SSL)+refine": 56.0,
+    "OA-ICP": 46.0
+   },
+   {
+    "level": "45.0",
+    "GICP": 22.0,
+    "GeoTransformer": 34.0,
+    "KC": 26.0,
+    "Learned-ICP (GT labels)+refine": 52.0,
+    "Learned-ICP (SSL)": 30.0,
+    "Learned-ICP (SSL)+refine": 32.0,
+    "OA-ICP": 4.0
+   },
+   {
+    "level": "5.0",
+    "GICP": 70.0,
+    "GeoTransformer": 36.0,
+    "KC": 72.0,
+    "Learned-ICP (GT labels)+refine": 74.0,
+    "Learned-ICP (SSL)": 66.0,
+    "Learned-ICP (SSL)+refine": 66.0,
+    "OA-ICP": 66.0
+   }
+  ]
+ }
+}

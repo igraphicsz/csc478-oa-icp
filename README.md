@@ -29,6 +29,7 @@ Semantic3D outdoor laser scans.
 | `code/analysis.py` | `<dataset>`: figures, LaTeX tables, `results/<dataset>/numbers.json` |
 | `code/qualitative.py` | bunny point-cloud figures and the ICP vs OA-ICP animation |
 | `code/learned_selection.py` | self-supervised learned correspondence selection ([design](docs/learned_selection.md)) |
+| `code/learned_analysis.py` | figure, table and paired numbers for the learned selection (`results/learned_numbers.json`) |
 | `code/extract_rgb_preview.py`, `code/dataset_figures.py` | coloured scan renders and example trials for the slides |
 | `code/data/icp_bunny.npz` | the course's bunny (8,000 points with normals, cm) |
 | `setup/setup_geotransformer.sh` | one-time GeoTransformer install (pinned commit, two patches, weights) |
