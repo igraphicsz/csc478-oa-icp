@@ -5,6 +5,8 @@
 dataset  bunny        the course Stanford Bunny (cm)
          semantic3d   controlled pairs cut from Semantic3D scans (m)
          cross        real Semantic3D station pairs with reference poses (m)
+         semantic3d_test  controlled pairs as 'semantic3d', cut from the scans
+                      of three other sites (Semantic3D test set): unseen scenes
 stage    tune     dev set (seeds 1000+): pick kappa, the fixed trim ratio,
                   the GICP / point-to-plane distance factor and CPD's w
          main     one-factor sweeps + combined-hard + ablation (test seeds)
@@ -13,8 +15,8 @@ stage    tune     dev set (seeds 1000+): pick kappa, the fixed trim ratio,
          all      tune, main, timing, export
 
 Every method receives the same generated trial (same seed and spec). The
-'cross' dataset reuses the parameters tuned on 'semantic3d' (same sensor and
-scale), so its trials are never used for tuning.
+'cross' and 'semantic3d_test' datasets reuse the parameters tuned on
+'semantic3d' (same sensor and scale), so their trials are never used for tuning.
 """
 import argparse
 import json
@@ -38,7 +40,7 @@ from oaicp import methods as M
 from oaicp import baselines as Bl
 from oaicp.evaluate import metrics, method_table, ablation_table
 from oaicp.trials import TrialSpec, make_trial
-from oaicp.scenes import SceneSpec, make_scene_trial, CrossSpec, make_cross_trial
+from oaicp.scenes import SceneSpec, make_scene_trial, CrossSpec, make_cross_trial, TEST_SCANS
 
 ROOT = Path(__file__).resolve().parents[1]
 from oaicp.paths import semantic3d_dir
@@ -76,6 +78,18 @@ DATASETS = {
 }
 
 
+def _on_scans(cfg, scans):
+    """A copy of a scene dataset's protocol with every spec cut from `scans`."""
+    s = lambda spec: SceneSpec(**{**asdict(spec), 'scans': tuple(scans)})
+    return dict(cfg, base=s(cfg['base']), combined={k: s(v) for k, v in cfg['combined'].items()},
+                dev=[], scans=tuple(scans))
+
+
+DATASETS['semantic3d_test'] = _on_scans(DATASETS['semantic3d'], TEST_SCANS)
+TUNED_ON = {'cross': 'semantic3d', 'semantic3d_test': 'semantic3d'}
+SCENE_DATASETS = ('semantic3d', 'cross', 'semantic3d_test')
+
+
 def cross_pairs():
     from oaicp.scenes import reference_poses
     ref = reference_poses()
@@ -89,7 +103,7 @@ def results_dir(ds):
 
 
 def params(ds):
-    src = 'semantic3d' if ds == 'cross' else ds
+    src = TUNED_ON.get(ds, ds)
     f = results_dir(src) / 'tuning.json'
     if not f.exists():
         sys.exit(f'run "python run_experiments.py {src} tune" first')
@@ -152,7 +166,7 @@ def _run(fn, tasks, label):
     rows = []
     # Semantic3D workers each cache the scans (about 0.4 GB): cap them for 16 GB of RAM
     n = max(1, (os.cpu_count() or 2) - 2)
-    if tasks and tasks[0][0] in ('semantic3d', 'cross'):
+    if tasks and tasks[0][0] in SCENE_DATASETS:
         n = min(n, int(os.environ.get('S3D_WORKERS', 10)))
     n = min(n, int(os.environ.get('WORKERS', n)))   # e.g. to share the CPU with another run
     with Pool(n) as pool:
@@ -251,10 +265,10 @@ def export(ds):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('dataset', choices=['bunny', 'semantic3d', 'cross'])
+    ap.add_argument('dataset', choices=list(DATASETS) + ['cross'])
     ap.add_argument('stage', choices=['tune', 'main', 'timing', 'export', 'all'])
     a = ap.parse_args()
-    if a.stage in ('tune', 'all') and a.dataset != 'cross':
+    if a.stage in ('tune', 'all') and a.dataset not in TUNED_ON:
         tune(a.dataset)
     if a.stage in ('main', 'all'):
         main(a.dataset)

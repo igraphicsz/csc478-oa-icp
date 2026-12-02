@@ -272,3 +272,37 @@ the same eight scans (seed-level split, section 3), so the controlled-pair gains
 The real pairs are the cleaner test. Next: more training trials, self-training rounds to reduce teacher
 bias toward easy cases, a stricter teacher check (e.g. agreement with a second method such as GICP),
 and the scene-level split.
+
+## 13. Unseen sites (Semantic3D test set, 1 Dec 2026)
+
+`python learned_selection.py --dataset semantic3d_test --stage test`. Controlled pairs with the
+`semantic3d` protocol cut from eight scans of three sites that nothing was trained or tuned on
+(St. Gallen cathedral 1/3/6, Feldkirch market place 1/4/7, castle Blatten 1/5). Models and
+thresholds are the `semantic3d` ones (trained on the three training sites), so this is the
+scene-level split that section 12's caveats asked for. Same 210 trials per method (rotation sweep +
+combined); the other methods' rows come from `results/semantic3d_test/main.csv`.
+
+**Success (%) by start yaw (30 seeds per cell):**
+
+| Start | OA-ICP | Learned (SSL) | SSL + refine | GT + refine | GICP | KC | GeoTransformer |
+|---|---|---|---|---|---|---|---|
+| 5° | 63 | 77 | 77 | 73 | 83 | 73 | 87 |
+| 15° | 70 | 87 | 87 | 87 | 73 | 80 | 87 |
+| 30° | 40 | 60 | 63 | 70 | 73 | 67 | 97 |
+| 45° | 27 | 60 | 63 | 57 | 37 | 40 | 90 |
+| 60° | 10 | 20 | 20 | 37 | 27 | 33 | 97 |
+| combined 15° | 30 | 20 | 20 | 37 | 60 | 43 | 73 |
+| combined 30° | 20 | 40 | 43 | 30 | 57 | 30 | 63 |
+| **all 210: success / strict** | 37 / 36 | 52 / 51 | 53 / 53 | 56 / 54 | 59 / 54 | 52 / 51 | 85 / 71 |
+
+**Reading.**
+- The gain over OA-ICP transfers to unseen sites: 37 → 53% (seen sites: 43 → 66%), and at a 45°
+  start 27 → 63%, ahead of GICP (37%) and KC (40%). The gap to GICP is 6 points (seen: 5).
+- It shrinks at the extremes: at 60° the learned rule falls to 20% (seen: 53%), and in the combined
+  condition at 15° it is below OA-ICP (20 vs 30%). Outliers and very poor starts on new scene types
+  are where the classifier, trained on village streets, generalises least.
+- Self-supervised vs ground-truth labels: 53 vs 56%, so teacher noise costs little here.
+- GeoTransformer (KITTI weights) stays far ahead on controlled pairs (85%), as on the seen sites.
+
+**Caveat.** The learned rows cover the rotation sweep and the combined conditions only, where OA-ICP
+is weakest (37% here against 52% over all 600 unseen-site trials).

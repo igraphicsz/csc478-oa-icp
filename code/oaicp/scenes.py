@@ -38,6 +38,12 @@ DATA = semantic3d_dir() / 'npz'
 SCANS = ['bildstein_station1', 'bildstein_station3', 'bildstein_station5',
          'domfountain_station1', 'domfountain_station2', 'domfountain_station3',
          'untermaederbrunnen_station1', 'untermaederbrunnen_station3']
+# scans of three other sites from Semantic3D's test set: controlled pairs on
+# scenes nothing was tuned or trained on (dataset 'semantic3d_test')
+TEST_SCANS = ['marketplacefeldkirch_station1', 'marketplacefeldkirch_station4',
+              'marketplacefeldkirch_station7', 'stgallencathedral_station1',
+              'stgallencathedral_station3', 'stgallencathedral_station6',
+              'castleblatten_station1', 'castleblatten_station5']
 RANGE = 15.0          # m, horizontal range of a virtual station
 MIN_REGION = 10000    # real points (10 cm voxels) a region must hold
 TILT_DEG = 2.0

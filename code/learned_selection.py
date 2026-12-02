@@ -1,6 +1,6 @@
 """Self-supervised learned correspondence selection: prototype on the bunny.
 
-    python learned_selection.py [--dataset bunny|semantic3d] [--n-train 100]
+    python learned_selection.py [--dataset bunny|semantic3d|semantic3d_test] [--n-train 100]
                                 [--stage all|labels|train|dev|dev_refine|test]
 
 Design: ../docs/learned_selection.md. Stages:
@@ -14,11 +14,13 @@ Design: ../docs/learned_selection.md. Stages:
   test    run Learned-ICP on test trials (rotation sweep + base) and compare
           with the stored results of the other methods on identical trials.
 Writes ../results/<dataset>/learned/. For semantic3d the test also runs the
-real station pairs (never used for training or tuning).
+real station pairs (never used for training or tuning). semantic3d_test (unseen
+sites) has only the test stage: it uses semantic3d's models and thresholds.
 """
 import argparse
 import json
 import os
+import sys
 import time
 import warnings
 from multiprocessing import Pool
@@ -39,17 +41,19 @@ from oaicp.features import pair_features, FEATURE_NAMES
 from oaicp.geometry import rotation, random_unit, rotation_error_deg
 from oaicp.trials import TrialSpec, make_trial
 from oaicp.scenes import CrossSpec, make_cross_trial
-from run_experiments import DATASETS, cross_pairs
+from run_experiments import DATASETS, cross_pairs, TUNED_ON, SCENE_DATASETS
 
 # dataset: set with --dataset (exported as LS_DATASET so worker processes see it)
 DS = os.environ.get('LS_DATASET', 'bunny')
 CFG = DATASETS[DS]
 ROOT = Path(__file__).resolve().parents[1]
+SRC = TUNED_ON.get(DS, DS)              # where the parameters, models and thresholds come from
 OUT = ROOT / 'results' / DS / 'learned'
-TUNED = json.loads((ROOT / 'results' / DS / 'tuning.json').read_text())
+MODELS = ROOT / 'results' / SRC / 'learned'
+TUNED = json.loads((ROOT / 'results' / SRC / 'tuning.json').read_text())
 KAPPA = TUNED['kappa']
 WORKERS = max(1, (os.cpu_count() or 2) - 2)
-if DS == 'semantic3d':                  # each worker caches the scans (~0.4 GB)
+if DS in SCENE_DATASETS:                # each worker caches the scans (~0.4 GB)
     WORKERS = min(WORKERS, int(os.environ.get('S3D_WORKERS', 10)))
 
 TRAIN_GRID = dict(overlap=[0.3, 0.5, 0.7, 0.9], outlier=[0.0, 0.1, 0.2, 0.3, 0.4],
@@ -186,7 +190,7 @@ _MODELS = {}
 
 def _model(kind):
     if kind not in _MODELS:
-        _MODELS[kind] = joblib.load(OUT / f'model_{kind}.joblib')
+        _MODELS[kind] = joblib.load(MODELS / f'model_{kind}.joblib')
     return _MODELS[kind]
 
 
@@ -262,7 +266,8 @@ def summarise(df, base, name):
 
 
 def stage_test():
-    best = json.loads((OUT / 'thresholds.json').read_text())
+    OUT.mkdir(parents=True, exist_ok=True)
+    best = json.loads((MODELS / 'thresholds.json').read_text())
     variants = [('Learned-ICP (SSL)', 'ssl', best['ssl']), ('Learned-ICP (GT labels)', 'gt', best['gt']),
                 ('Learned-ICP (SSL)+refine', 'ssl', best['ssl']),
                 ('Learned-ICP (GT labels)+refine', 'gt', best['gt'])]
@@ -293,7 +298,7 @@ def stage_test():
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--dataset', default='bunny', choices=['bunny', 'semantic3d'])
+    ap.add_argument('--dataset', default='bunny', choices=['bunny', 'semantic3d', 'semantic3d_test'])
     ap.add_argument('--n-train', type=int, default=100)
     ap.add_argument('--stage', default='all',
                     choices=['all', 'labels', 'train', 'dev', 'dev_refine', 'test'])
@@ -302,6 +307,8 @@ if __name__ == '__main__':
         import subprocess, sys
         env = dict(os.environ, LS_DATASET=a.dataset)
         sys.exit(subprocess.call([sys.executable] + sys.argv, env=env))
+    if DS in TUNED_ON and a.stage != 'test':
+        sys.exit(f'{DS}: only the test stage (models come from {SRC})')
     if a.stage in ('all', 'labels'):
         stage_labels(a.n_train)
     if a.stage in ('all', 'train'):

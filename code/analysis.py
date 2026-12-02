@@ -307,6 +307,17 @@ def main(ds):
     if 'scene' in df.columns:
         numbers['by_scene'] = (df[mask_all].groupby(['scene', 'method']).success.mean().unstack(0)
                                .round(3).to_dict())
+    if ds == 'cross':
+        # sites from Semantic3D's training set (also behind the synthetic pairs and the
+        # tuning) against the test-set sites added later, which nothing was tuned on
+        from crossstation import TRAIN_SITES
+        d = unique_trials(df[mask_all])
+        d['group'] = np.where(d.scene.str.split('_').str[0].isin(TRAIN_SITES), 'train sites', 'test sites')
+        numbers['by_group'] = {g: {m: dict(success=boot_ci(s[s.method == m].success),
+                                           strict=boot_ci(s[s.method == m].strict),
+                                           pairs=int(s.spec_pair.nunique()))
+                                   for m in present(df, METHODS)}
+                               for g, s in d.groupby('group')}
     (R / 'numbers.json').write_text(json.dumps(numbers, indent=1))
     print(json.dumps(numbers['overall'], indent=0)[:3000])
 
