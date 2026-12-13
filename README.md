@@ -50,6 +50,7 @@ code/
   learned_selection.py       self-supervised learned correspondence selection
   analysis.py                report figures, tables and numbers for one benchmark
   learned_analysis.py        figure, table and numbers for the learned selection
+  report_tables.py           combined tables for the 8-page (IROS-format) report
   qualitative.py             bunny example figures and the ICP vs OA-ICP animation
   dataset_figures.py         data pictures for the slides (not in the report)
   extract_rgb_preview.py     coloured scan previews for dataset_figures.py (not in the report)
@@ -104,6 +105,7 @@ python analysis.py semantic3d_test
 python analysis.py cross
 python learned_analysis.py
 python qualitative.py
+python report_tables.py     # the combined tables of the 8-page report
 ```
 
 Outputs:
@@ -201,15 +203,17 @@ These are the same commands as in Level A.
 
 | In the report | File | Made by |
 |---|---|---|
-| Overall results on the four benchmarks | `report/tables/{bunny,semantic3d,semantic3d_test,cross}_overall.tex` | `analysis.py <dataset>` |
+| Table I: all methods on the four benchmarks | `report/tables/overall_all.tex` | `report_tables.py` (after `analysis.py` on all four) |
+| Table II: ablation | `report/tables/ablation_all.tex` | `report_tables.py` |
+| Overall results per benchmark (long version) | `report/tables/{bunny,semantic3d,semantic3d_test,cross}_overall.tex` | `analysis.py <dataset>` |
 | Success against overlap, outliers, noise, start rotation | `figures/{bunny,semantic3d}_success_sweeps.pdf`, `report/tables/{bunny,semantic3d}_success.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
 | Unseen sites | `figures/semantic3d_test_success_sweeps.pdf` | `analysis.py semantic3d_test` |
 | Real station pairs | `figures/cross_success.pdf` | `analysis.py cross` |
 | Runtime | `figures/semantic3d_runtime.pdf` | `analysis.py semantic3d` (from `timing.csv`) |
-| Ablation | `report/tables/{bunny,semantic3d}_ablation.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
+| Ablation per benchmark (long version) | `report/tables/{bunny,semantic3d}_ablation.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
 | Overlap estimate | `figures/bunny_rho.pdf` | `analysis.py bunny` |
 | Success and failure examples | `figures/example_hard.pdf`, `figures/failure_rot60.pdf` | `qualitative.py` |
-| Learned selection | `report/tables/learned.tex`, `figures/learned_success.pdf` | `learned_analysis.py` |
+| Table III and Fig. 5: learned selection | `report/tables/learned.tex`, `figures/learned_success.pdf` | `learned_analysis.py` |
 | Numbers quoted in the text (with 95% bootstrap intervals) | `results/<dataset>/numbers.json`, `results/learned_numbers.json` | `analysis.py`, `learned_analysis.py` |
 | Tuned parameters (appendix) | `results/<dataset>/tuning.json` | `run_experiments.py <dataset> tune` |
 
