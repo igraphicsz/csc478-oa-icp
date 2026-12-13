@@ -1,4 +1,4 @@
-"""Self-supervised learned correspondence selection: prototype on the bunny.
+"""Self-supervised learned correspondence selection (bunny, Semantic3D).
 
     python learned_selection.py [--dataset bunny|semantic3d|semantic3d_test] [--n-train 100]
                                 [--stage all|labels|train|dev|dev_refine|test]

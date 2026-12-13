@@ -1,6 +1,6 @@
 """Figures, LaTeX tables and headline numbers for one dataset.
 
-    python analysis.py <bunny|semantic3d|cross>
+    python analysis.py <bunny|semantic3d|semantic3d_test|cross>
 
 Reads  ../results/<ds>/{main,timing,tuning}.csv
 Writes ../figures/<ds>_*.pdf|png, ../report/tables/<ds>_*.tex,

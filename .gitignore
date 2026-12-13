@@ -10,6 +10,7 @@ figures/
 old_v1/
 *.pdf
 reply_to_instructor.md
+*.zip
 
 # logs and scratch
 results/*.log

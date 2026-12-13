@@ -2,7 +2,7 @@
 
     python qualitative.py
 
-Examples are picked from ../results/main.csv by rule (not by eye):
+Examples are picked from ../results/bunny/main.csv by rule (not by eye):
   success example  combined hard-15deg trial with the largest ICP rotation error
                    among those OA-ICP registers successfully;
   failure example  60-degree trial where OA-ICP fails and the MAD-only + pyramid

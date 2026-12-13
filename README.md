@@ -1,53 +1,287 @@
-# CSC478 term project: Overlap-aware robust ICP (OA-ICP)
+# Overlap-Aware Robust ICP (OA-ICP)
 
-Harris, Peiqi Zuo. A controlled study of correspondence selection for ICP on partial, noisy point
-clouds: OA-ICP (reciprocal nearest neighbours + median/MAD residual cutoff + coarse-to-fine pyramid)
-against eleven methods (trimmed ICP variants, kernel correlation, CPD, Welsch-kernel ICP,
-Generalized ICP, point-to-plane ICP, pretrained GeoTransformer) on the Stanford Bunny and on
-Semantic3D outdoor laser scans.
+CSC478 term project, Harris, Peiqi Zuo (December 2026).
 
-- **New machine:** [SETUP.md](SETUP.md)
-- **Status, results and what to do next:** [NEXT_STEPS.md](NEXT_STEPS.md)
+ICP pairs every source point with its nearest target point, so it breaks when two scans only partly
+overlap or contain outliers. **OA-ICP** selects correspondences with three known rules: reciprocal
+nearest neighbours, a median/MAD residual cutoff recomputed at every iteration, and a three-level
+coarse-to-fine pyramid. It needs no overlap ratio as input. We compare it with eleven methods on
+four benchmarks:
 
-## Layout
+- trimmed ICP variants;
+- kernel correlation, CPD and Welsch-kernel ICP;
+- Generalized ICP and point-to-plane ICP;
+- the pretrained GeoTransformer.
 
-| Path | What |
+We also add a self-supervised extension that learns which pairs to trust.
+
+| Benchmark | Trials | What it tests |
+|---|---|---|
+| `bunny` | 600 | the course's Stanford Bunny, controlled overlap / outliers / noise / start pose |
+| `semantic3d` | 600 | the same conditions on pairs cut from Semantic3D outdoor laser scans (3 sites) |
+| `semantic3d_test` | 600 | the same 600 trials on 3 other Semantic3D sites, never used for tuning or training |
+| `cross` | 200 | 5 real Semantic3D station pairs with verified reference poses |
+
+All methods run on identical trials, generated from fixed seeds. The report explains the method,
+protocol and results; this file explains how to run the code.
+
+---
+
+## 1. Layout
+
+```
+code/
+  oaicp/                     the library (no scripts)
+    geometry.py              rotations, SVD (Kabsch) rigid fit, rotation error
+    trials.py                bunny trials: viewpoints, overlap, noise, outliers, start pose
+    scenes.py                Semantic3D trials: controlled pairs and real station pairs
+    methods.py               ICP, TrICP (fixed / auto / per-iteration / oracle), OA-ICP, Learned-ICP
+    baselines.py             Welsch-kernel ICP, kernel correlation, CPD, GICP, point-to-plane ICP
+    features.py              the 18 pair features used by the learned selection
+    evaluate.py              success / strict success and error metrics, the method table
+    paths.py                 where the Semantic3D data lives (SEMANTIC3D_DIR)
+  run_experiments.py         all classical experiments: tune, main, timing, export
+  download_semantic3d.py     download the Semantic3D scans
+  prepare_semantic3d.py      unpack and voxelise them (5 cm)
+  crossstation.py            reference poses for the real station pairs
+  geotr_runner.py            pretrained GeoTransformer on exported trials (GPU)
+  geotr_run.sh               wrapper that runs geotr_runner.py in its own environment
+  merge_geotr.py             score GeoTransformer's poses into results/<dataset>/main.csv
+  learned_selection.py       self-supervised learned correspondence selection
+  analysis.py                report figures, tables and numbers for one benchmark
+  learned_analysis.py        figure, table and numbers for the learned selection
+  qualitative.py             bunny example figures and the ICP vs OA-ICP animation
+  dataset_figures.py         data pictures for the slides (not in the report)
+  extract_rgb_preview.py     coloured scan previews for dataset_figures.py (not in the report)
+  data/icp_bunny.npz         the course's bunny (8,000 points with normals, in cm)
+setup/setup_geotransformer.sh  one-time GeoTransformer install (pinned commit, 2 patches, weights)
+docs/learned_selection.md    design notes for the learned selection
+results/                     every result used in the report (see section 5)
+requirements.txt             Python packages, pinned
+```
+
+Not in the repository: the Semantic3D data (about 4 GB, downloaded in step 3.2) and the
+learned-selection label files (`results/*/learned/labels_*.npz`, 15–47 MB each, rebuilt by step 3.5).
+
+---
+
+## 2. Requirements
+
+- **Python 3.10–3.12** (we used 3.11): `pip install -r requirements.txt`. scikit-learn must be
+  1.9.1 to load the saved learned models.
+- **Classical methods and the learned selection:** CPU only. Any OS works. The report's runs used
+  Windows 11 on a laptop with 24 threads and 16 GB RAM. Experiments run in parallel processes, so
+  more cores means faster runs.
+- **GeoTransformer only:** Linux or WSL2 with an NVIDIA GPU (driver ≥ 520). It gets its own
+  virtualenv from `setup/setup_geotransformer.sh`; we used an RTX 4060 in WSL2.
+- **Disk for Semantic3D:** 4 GB of downloads, about 10 GB of temporary space while preparing,
+  0.35 GB kept.
+
+```bash
+cd csc478-oa-icp     # the unzipped submission, or a clone of github.com/igraphicsz/csc478-oa-icp (private)
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+---
+
+## 3. How to reproduce
+
+There are two levels. Level A takes a minute and needs no data. Level B reruns everything.
+
+### Level A: rebuild every figure, table and number in the report from the saved results
+
+`results/` already holds the raw per-trial results of every method, including GeoTransformer's.
+From them, these commands rebuild all of the report's figures, tables and numbers. This takes
+about one minute and needs no data and no GPU.
+
+```bash
+cd code
+python analysis.py bunny
+python analysis.py semantic3d
+python analysis.py semantic3d_test
+python analysis.py cross
+python learned_analysis.py
+python qualitative.py
+```
+
+Outputs:
+- figures go to `figures/` (`.pdf` and `.png`);
+- LaTeX tables go to `report/tables/`;
+- the numbers quoted in the text go to `results/<dataset>/numbers.json` and
+  `results/learned_numbers.json`.
+
+We checked that this rebuilds every table of the report exactly, byte for byte.
+
+### Level B: rerun the experiments from scratch
+
+Run the steps in this order. Each step overwrites the files it writes in `results/`. Times are for
+the laptop above.
+
+#### 3.1 Bunny (no download needed)
+
+```bash
+cd code
+python run_experiments.py bunny all      # tune, main, timing, export   (~20 min)
+```
+
+#### 3.2 Semantic3D data
+
+```bash
+python download_semantic3d.py all        # 16 .7z archives, 4 GB; resumable, sizes checked
+python prepare_semantic3d.py             # unpack + 5 cm voxels -> <data>/npz/   (~10 min per 8 scans)
+```
+
+- The data goes to `data/semantic3d/` in the repository. To put it elsewhere, set
+  `SEMANTIC3D_DIR` in every shell you use.
+- `download_semantic3d.py train` fetches only the 8 training-site scans (1.8 GB), which is enough
+  for `semantic3d` and `cross`. `test` fetches the 8 scans of the unseen sites (2.2 GB).
+- `prepare_semantic3d.py` unpacks one scan at a time (1–1.7 GB of text each) and deletes the text
+  afterwards. The `.7z` files in `raw/` can be deleted after it finishes.
+
+#### 3.3 Semantic3D experiments
+
+```bash
+python run_experiments.py semantic3d all        # tunes the parameters      (~45 min)
+python run_experiments.py semantic3d_test all   # reuses semantic3d's parameters (no tuning)
+python run_experiments.py cross all             # reuses semantic3d's parameters (~15 min)
+```
+
+The real station pairs need reference poses. They are already in `results/crossstation_ref.json`.
+To recompute and re-verify them (about 15 min), run `python crossstation.py`; it should give the
+same five verified pairs.
+
+#### 3.4 GeoTransformer (Linux or WSL2, NVIDIA GPU)
+
+```bash
+bash ../setup/setup_geotransformer.sh       # once: installs into ~/csc478 (GEOTR_HOME to change)
+export GEOTR_DIR=~/csc478/GeoTransformer GEOTR_VENV=~/csc478/geotr-venv
+
+bash geotr_run.sh modelnet bunny            # ~2 min
+bash geotr_run.sh kitti semantic3d          # ~3 min
+bash geotr_run.sh kitti semantic3d_test
+bash geotr_run.sh kitti cross
+python merge_geotr.py bunny                 # adds 'GeoTransformer' rows to results/<dataset>/main.csv
+python merge_geotr.py semantic3d
+python merge_geotr.py semantic3d_test
+python merge_geotr.py cross
+```
+
+- We use the authors' released weights without retraining: the KITTI model for Semantic3D and the
+  ModelNet model for the bunny.
+- `geotr_run.sh` reads the trials that `run_experiments.py <dataset> export` wrote. It saves
+  progress every 25 pairs and restarts itself after a CUDA error, so it is safe to rerun.
+- `run_experiments.py <dataset> main` rewrites `main.csv` without GeoTransformer's rows. Run
+  `merge_geotr.py` again after it.
+
+#### 3.5 Self-supervised learned selection
+
+```bash
+python learned_selection.py --dataset bunny --n-train 200          # ~10 min
+python learned_selection.py --dataset semantic3d --n-train 200     # ~10 min; also tests the real pairs
+python learned_selection.py --dataset semantic3d_test --stage test # uses semantic3d's model
+```
+
+Each run goes through the stages `labels`, `train`, `dev`, `dev_refine` and `test`; `--stage`
+runs one of them.
+`docs/learned_selection.md` gives the design. In short:
+- OA-ICP is the teacher. It runs both ways on 200 training trials (seeds 2000–2199), and only
+  trials that pass its self-checks are kept. No ground truth is used for training.
+- A gradient-boosting classifier is trained on the resulting pair labels.
+- Its probability threshold is picked on the development seeds.
+
+#### 3.6 Figures, tables and numbers
+
+These are the same commands as in Level A.
+
+---
+
+## 4. Where each part of the report comes from
+
+| In the report | File | Made by |
+|---|---|---|
+| Overall results on the four benchmarks | `report/tables/{bunny,semantic3d,semantic3d_test,cross}_overall.tex` | `analysis.py <dataset>` |
+| Success against overlap, outliers, noise, start rotation | `figures/{bunny,semantic3d}_success_sweeps.pdf`, `report/tables/{bunny,semantic3d}_success.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
+| Unseen sites | `figures/semantic3d_test_success_sweeps.pdf` | `analysis.py semantic3d_test` |
+| Real station pairs | `figures/cross_success.pdf` | `analysis.py cross` |
+| Runtime | `figures/semantic3d_runtime.pdf` | `analysis.py semantic3d` (from `timing.csv`) |
+| Ablation | `report/tables/{bunny,semantic3d}_ablation.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
+| Overlap estimate | `figures/bunny_rho.pdf` | `analysis.py bunny` |
+| Success and failure examples | `figures/example_hard.pdf`, `figures/failure_rot60.pdf` | `qualitative.py` |
+| Learned selection | `report/tables/learned.tex`, `figures/learned_success.pdf` | `learned_analysis.py` |
+| Numbers quoted in the text (with 95% bootstrap intervals) | `results/<dataset>/numbers.json`, `results/learned_numbers.json` | `analysis.py`, `learned_analysis.py` |
+| Tuned parameters (appendix) | `results/<dataset>/tuning.json` | `run_experiments.py <dataset> tune` |
+
+In the report's LaTeX project, the figures are in `figures/` and the tables are in `tables/` next to
+`main.tex`. After rebuilding, copy the `.pdf` files from `figures/` and the `.tex` files from
+`report/tables/` there.
+
+---
+
+## 5. Results files
+
+| File | Content |
 |---|---|
-| `code/oaicp/geometry.py` | rotations, SVD (Kabsch) rigid fit, rotation error |
-| `code/oaicp/trials.py` | bunny trial generator: viewpoints, overlap bins, noise, outliers, start pose |
-| `code/oaicp/scenes.py` | Semantic3D: controlled virtual-station pairs, real cross-station pairs |
-| `code/oaicp/methods.py` | ICP, TrICP (fixed / auto / per-iteration / oracle), OA-ICP (shared loop) |
-| `code/oaicp/baselines.py` | Welsch-kernel ICP, kernel correlation, CPD, GICP, point-to-plane ICP |
-| `code/oaicp/evaluate.py` | metrics (success, strict success, errors, precision) and method tables |
-| `code/oaicp/paths.py` | where the Semantic3D data lives (`SEMANTIC3D_DIR`) |
-| `code/download_semantic3d.py` | `[train\|test\|all]`: 8 training scans (1.8 GB), 8 test-set scans of 3 more sites (2.2 GB) |
-| `code/prepare_semantic3d.py` | unpack and voxelise them to 5 cm `.npz` |
-| `code/crossstation.py` | reference poses between real stations (FPFH + RANSAC or a plan-view yaw search, then point-to-plane), verified |
-| `code/run_experiments.py` | `<bunny\|semantic3d\|semantic3d_test\|cross> <tune\|main\|timing\|export\|all>` |
-| `code/geotr_runner.py`, `code/geotr_run.sh` | pretrained GeoTransformer on exported trials (GPU) |
-| `code/merge_geotr.py` | score GeoTransformer's poses into `results/<dataset>/main.csv` |
-| `code/analysis.py` | `<dataset>`: figures, LaTeX tables, `results/<dataset>/numbers.json` |
-| `code/qualitative.py` | bunny point-cloud figures and the ICP vs OA-ICP animation |
-| `code/learned_selection.py` | self-supervised learned correspondence selection ([design](docs/learned_selection.md)) |
-| `code/learned_analysis.py` | figure, table and paired numbers for the learned selection (`results/learned_numbers.json`) |
-| `code/extract_rgb_preview.py`, `code/dataset_figures.py` | coloured scan renders and example trials for the slides |
-| `code/data/icp_bunny.npz` | the course's bunny (8,000 points with normals, cm) |
-| `setup/setup_geotransformer.sh` | one-time GeoTransformer install (pinned commit, two patches, weights) |
-| `results/<dataset>/` | `tuning.csv/json`, `main.csv` (all methods, incl. GeoTransformer), `timing.csv`, `numbers.json` |
+| `results/<dataset>/main.csv` | one row per trial and method: condition, seed, rotation / translation / RMS error, success, strict success, iterations, runtime, overlap estimates |
+| `results/<dataset>/tuning.csv`, `tuning.json` | development-set search and the chosen parameters (κ, trim ratio, CPD w, GICP / point-to-plane distance factor) |
+| `results/<dataset>/timing.csv` | sequential runtimes on an idle machine (not run for `semantic3d_test`) |
+| `results/<dataset>/numbers.json` | the numbers quoted in the report |
 | `results/crossstation_ref.json` | verified reference poses for the real station pairs |
+| `results/<dataset>/learned/` | learned selection: teacher checks, dev / test results, trained models, thresholds |
+| `results/learned_numbers.json` | the learned selection's numbers quoted in the report |
 
-Not in the repository: the Semantic3D data (`data/`, downloaded per machine), and the report,
-figures, proposal and instructor correspondence (kept on the original laptop; figures and tables
-are regenerated by `analysis.py`).
+---
 
-## Data
+## 6. Protocol in brief
 
-- Bunny: course tutorial data, `code/data/icp_bunny.npz`.
-- Semantic3D (Hackel et al., 2017; CC BY-NC-SA 3.0), from the ETH mirror linked on
+- **Seeds.** Every trial is generated from its seed and condition, and every method gets the same
+  trial:
+  - test trials use seeds 0–29 per condition;
+  - parameter selection uses development seeds 1000–1019;
+  - the learned selection trains on seeds 2000–2199.
+- **Success.** A registration succeeds if its rotation error is below 5° and the RMS error of the
+  source's genuine (non-outlier) points is below 2% of the bounding-box diagonal. Strict success uses 1° and 0.5%
+  (`code/oaicp/evaluate.py`).
+- **Determinism.** With the pinned package versions, rerunning a step should give the same
+  per-trial errors and success flags. Runtimes depend on the machine. GeoTransformer on a GPU can
+  differ in the last digits.
+
+---
+
+## 7. Settings and troubleshooting
+
+| Variable | Effect |
+|---|---|
+| `SEMANTIC3D_DIR` | where the Semantic3D data lives (default `data/semantic3d/`) |
+| `WORKERS` | maximum number of worker processes for any experiment |
+| `S3D_WORKERS` | worker processes for Semantic3D (default 10; each holds the scans, about 0.4 GB) |
+| `GEOTR_DIR`, `GEOTR_VENV`, `GEOTR_DATA` | GeoTransformer checkout, its virtualenv, its input folder |
+
+- **Out of memory on Semantic3D:** lower `S3D_WORKERS`. On a machine with 32 GB or more, 20 is fine.
+- **Runtimes:** measure them (`timing`) on an otherwise idle machine, as the report's were.
+- **`open3d` fails with `libEGL.so.1` missing** (headless Linux without sudo): see the comment at
+  the end of `setup/setup_geotransformer.sh` for a user-level install.
+- **`CUDA error: unknown error` in GeoTransformer:** `geotr_run.sh` resumes automatically. A pair
+  that keeps failing is recorded as a failure (no pose).
+- **`$'\r': command not found`** in a shell script edited on Windows: run
+  `sed -i 's/\r$//' file.sh`.
+- **Slurm:** wrap a command in a job, for example
+  `sbatch -c 24 --mem=32G --wrap "cd code && python run_experiments.py semantic3d main"`.
+
+---
+
+## 8. Data, third-party code and AI use
+
+- **Stanford Bunny:** the course's tutorial data.
+- **Semantic3D** (Hackel et al., 2017; CC BY-NC-SA 3.0), from the ETH mirror linked on
   https://semantic3d.ethz.ch/:
-  - training scans bildstein 1/3/5, domfountain 1/2/3, untermaederbrunnen 1/3: controlled pairs
-    (`semantic3d`, used for tuning and training) and the real station pairs (`cross`);
-  - test-set scans marketplacefeldkirch 1/4/7, stgallencathedral 1/3/6, castleblatten 1/5:
-    controlled pairs on unseen sites (`semantic3d_test`), with the parameters and models from
-    `semantic3d`. Their real station pairs could not be given verified reference poses (see
-    NEXT_STEPS.md), so `cross` keeps the five training-site pairs.
+  - training scans bildstein 1/3/5, domfountain 1/2/3, untermaederbrunnen 1/3: the `semantic3d`
+    and `cross` benchmarks;
+  - test-set scans marketplacefeldkirch 1/4/7, stgallencathedral 1/3/6, castleblatten 1/5: the
+    `semantic3d_test` benchmark.
+- **GeoTransformer** (Qin et al., CVPR 2022): the authors' code at a pinned commit, with their
+  released weights. It is installed by the setup script and not copied into this repository.
+- **Libraries:** Open3D (GICP, point-to-plane ICP, FPFH / RANSAC) and probreg (CPD).
+- **AI use:** Claude (Anthropic) helped write the code and run the experiments. See the report's
+  "Use of AI tools" paragraph.

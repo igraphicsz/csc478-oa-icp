@@ -131,13 +131,19 @@ def main():
             .round(0).unstack('method').reset_index().to_dict('records') if ds != 'cross' else \
             (100 * d.groupby(['level', 'method']).success.mean()).round(0).unstack('method').reset_index() \
             .to_dict('records')
+    old = json.loads((R / 'learned_numbers.json').read_text()) if (R / 'learned_numbers.json').exists() else {}
     for ds in ('bunny', 'semantic3d'):
         t = pd.read_csv(R / ds / 'learned' / 'teacher.csv')
         a = t[t.accepted]
-        z = np.load(R / ds / 'learned' / 'labels_ssl.npz')
         numbers[ds]['teacher'] = dict(trials=len(t), accepted=int(len(a)),
-                                      correct_of_accepted=float(a.true_success.mean()),
-                                      ssl_pairs=int(len(z['y'])), ssl_positive=float(z['y'].mean()))
+                                      correct_of_accepted=float(a.true_success.mean()))
+        labels = R / ds / 'learned' / 'labels_ssl.npz'    # not in git (large); learned_selection.py --stage labels
+        if labels.exists():
+            z = np.load(labels)
+            numbers[ds]['teacher'].update(ssl_pairs=int(len(z['y'])), ssl_positive=float(z['y'].mean()))
+        else:                                             # keep the counts from the last full run
+            prev = old.get(ds, {}).get('teacher', {})
+            numbers[ds]['teacher'].update({k: prev[k] for k in ('ssl_pairs', 'ssl_positive') if k in prev})
     fig_slide(data)
     (R / 'learned_numbers.json').write_text(json.dumps(numbers, indent=1, default=float))
     for ds, _, _ in SETS:
