@@ -1,7 +1,8 @@
 """Repeatable trial generator (proposal, section 3.3).
 
-Each trial is two partial scans of the course bunny (tut/assets/icp_bunny.npz,
-8,000 points with normals, in cm) seen from two viewpoints of a fixed grid:
+Each trial is two partial scans of the course bunny (code/data/icp_bunny.npz,
+from the tutorial's tut/assets/; 8,000 points with normals, in cm) seen from
+two viewpoints of a fixed grid:
 
 1. pick a viewpoint pair whose overlap is near the target bin, keep the points
    whose normals face each virtual sensor (as in the tutorial's scene 4);

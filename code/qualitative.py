@@ -9,7 +9,6 @@ Examples are picked from ../results/bunny/main.csv by rule (not by eye):
                    ablation succeeds, with the largest OA-ICP error.
 """
 import json
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -24,7 +23,7 @@ from oaicp.trials import TrialSpec, make_trial
 from run_experiments import DATASETS
 
 COMBINED, BASE = DATASETS['bunny']['combined'], DATASETS['bunny']['base']
-from analysis import COLORS, MARKERS, INK, MUTED, GRID, save, FIG, ROOT
+from analysis import COLORS, MARKERS, INK, MUTED, save, FIG, ROOT
 
 RES = ROOT / 'results' / 'bunny'
 

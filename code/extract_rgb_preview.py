@@ -32,7 +32,6 @@ def extract(name):
     with py7zr.SevenZipFile(archive) as z:
         z.extractall(path=tmp)
     txt = next(tmp.glob('*.txt'))
-    seen = {}
     xyz_parts, rgb_parts = [], []
     for df in pd.read_csv(txt, sep=' ', header=None, usecols=[0, 1, 2, 4, 5, 6],
                           chunksize=4_000_000, engine='c'):

@@ -230,10 +230,6 @@ def oa_icp(P, Q, kappa=2.0, reciprocal=True, pyramid=True, record=False, seed=0,
                      needs_tree_P=reciprocal, record=record, seed=seed)
 
 
-def mad_only(P, Q, kappa=2.0, **kw):
-    return oa_icp(P, Q, kappa=kappa, reciprocal=False, pyramid=False, **kw)
-
-
 # ---------------------------------------------------------------- learned selection (prototype)
 
 def select_learned(model, thr=0.5, min_keep=MIN_PAIRS):

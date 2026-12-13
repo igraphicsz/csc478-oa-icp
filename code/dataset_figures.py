@@ -10,7 +10,6 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.spatial import cKDTree
 
 from oaicp.paths import semantic3d_dir
 from oaicp.trials import TrialSpec, make_trial, bunny

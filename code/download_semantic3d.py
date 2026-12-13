@@ -12,7 +12,6 @@ skipped; partial ones are resumed. Then run prepare_semantic3d.py.
 """
 import sys
 import urllib.request
-from pathlib import Path
 
 from oaicp.paths import semantic3d_dir
 

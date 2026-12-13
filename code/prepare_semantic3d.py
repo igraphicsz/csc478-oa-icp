@@ -12,10 +12,8 @@ Coordinates are kept exactly as provided (the scanner's own frame, or a
 common site frame if the dataset co-registered the stations).
 """
 import argparse
-import os
 import time
 from multiprocessing import Pool
-from pathlib import Path
 
 import numpy as np
 import pandas as pd

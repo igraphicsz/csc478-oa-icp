@@ -37,9 +37,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 from oaicp import methods as M
 from oaicp.evaluate import metrics
-from oaicp.features import pair_features, FEATURE_NAMES
+from oaicp.features import pair_features
 from oaicp.geometry import rotation, random_unit, rotation_error_deg
-from oaicp.trials import TrialSpec, make_trial
 from oaicp.scenes import CrossSpec, make_cross_trial
 from run_experiments import DATASETS, cross_pairs, TUNED_ON, SCENE_DATASETS
 
@@ -304,7 +303,7 @@ if __name__ == '__main__':
                     choices=['all', 'labels', 'train', 'dev', 'dev_refine', 'test'])
     a = ap.parse_args()
     if a.dataset != DS:            # re-run with the dataset fixed for this and the worker processes
-        import subprocess, sys
+        import subprocess
         env = dict(os.environ, LS_DATASET=a.dataset)
         sys.exit(subprocess.call([sys.executable] + sys.argv, env=env))
     if DS in TUNED_ON and a.stage != 'test':

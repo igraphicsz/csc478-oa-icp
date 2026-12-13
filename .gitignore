@@ -26,3 +26,4 @@ results/*/analysis.err
 
 # learned-selection label files (regenerate with learned_selection.py --stage labels)
 results/*/learned/labels_*.npz
+NEXT_STEPS.md

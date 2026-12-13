@@ -21,10 +21,6 @@ def random_unit(rng):
     return v / np.linalg.norm(v)
 
 
-def apply(P, R, t):
-    return P @ R.T + t
-
-
 def kabsch(P, Q):
     """(R, t) minimising sum_i ||R p_i + t - q_i||^2 over rotations: the
     centroid + SVD solution from lecture 6, with the reflection fix."""

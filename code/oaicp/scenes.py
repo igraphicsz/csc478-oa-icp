@@ -22,7 +22,6 @@ The RMS success threshold uses each trial's own diagonal (Trial.diag).
 """
 from dataclasses import dataclass, asdict
 from functools import lru_cache
-import os
 from pathlib import Path
 import zlib
 
@@ -122,8 +121,6 @@ def make_scene_trial(spec: SceneSpec, seed: int) -> Trial:
     else:
         raise RuntimeError(f'could not hit overlap bin {spec.overlap} (seed {seed})')
 
-    lo = np.minimum(Pc.min(0), Qc.min(0))
-    hi = np.maximum(Pc.max(0), Qc.max(0))
     diag = float(np.linalg.norm(Pc.max(0) - Pc.min(0)))
     Q = Qc + rng.normal(scale=spec.noise, size=Qc.shape)
     P_true = Pc + rng.normal(scale=spec.noise, size=Pc.shape)

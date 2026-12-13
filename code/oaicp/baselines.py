@@ -20,9 +20,9 @@ registration, and Generalized ICP.
 
 Every function takes the source P and target Q in their trial frames (no
 initial guess: the identity, like the other methods) and returns a
-methods.Result. `scale` is a length that sets the method's distance parameters
-(the bunny's are in cm, Semantic3D's in m): the median nearest-neighbour
-spacing of Q.
+methods.Result. Distance parameters are set relative to the median
+nearest-neighbour spacing of Q (`spacing`), so the same settings work for the
+bunny (cm) and Semantic3D (m).
 """
 import time
 
@@ -82,15 +82,6 @@ def welsch_icp(P, Q, nu_min_factor=3.0, anneal=0.5, record=False, **_):
     return res
 
 
-def _probreg_result(P, tf, t0, iters):
-    R = np.asarray(tf.rot)
-    s = float(getattr(tf, 'scale', 1.0))
-    t = np.asarray(tf.t)
-    if abs(s - 1.0) > 1e-6:          # rigid in probreg may carry scale 1 only
-        R = R * s
-    return Result(R, t, iters, time.perf_counter() - t0)
-
-
 def cpd(P, Q, w=0.3, maxiter=100, max_points=2000, seed=0, **_):
     """w: weight of the uniform outlier component (0 = no outliers)."""
     from probreg import cpd as _cpd
@@ -105,16 +96,6 @@ def cpd(P, Q, w=0.3, maxiter=100, max_points=2000, seed=0, **_):
     res = Result(np.asarray(tf.rot), np.asarray(tf.t), maxiter, time.perf_counter() - t0)
     res.xi = float(tf.scale)
     return res
-
-
-def gmmreg(P, Q, max_points=1000, seed=0, **_):
-    from probreg import l2dist_regs
-    t0 = time.perf_counter()
-    rng = np.random.default_rng(seed)
-    Ps = P if len(P) <= max_points else P[rng.choice(len(P), max_points, replace=False)]
-    Qs = Q if len(Q) <= max_points else Q[rng.choice(len(Q), max_points, replace=False)]
-    tf = l2dist_regs.registration_gmmreg(Ps, Qs, 'rigid')
-    return _probreg_result(P, tf, t0, 0)
 
 
 def _o3d(P, Q, kind, max_dist, knn=20):
