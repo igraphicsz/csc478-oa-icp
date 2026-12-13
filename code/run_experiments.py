@@ -12,6 +12,8 @@ stage    tune     dev set (seeds 1000+): pick kappa, the fixed trim ratio,
          main     one-factor sweeps + combined-hard + ablation (test seeds)
          timing   runtimes, one process, no parallel load
          export   write the test trials for GeoTransformer (geotr_runner.py)
+         nocutoff the 'reciprocal + pyramid, no cutoff' ablation alone, to
+                  nocutoff.csv (for a main.csv written before it was added)
          all      tune, main, timing, export
 
 Every method receives the same generated trial (same seed and spec). The
@@ -221,6 +223,20 @@ def main(ds):
     print('wrote', results_dir(ds) / 'main.csv', len(df), 'rows')
 
 
+def _nocutoff_task(args):
+    ds, experiment, factor, level, spec, seed, p = args
+    tr = make(ds, spec, seed)
+    f = ablation_table(p['kappa'])['recip+pyramid']
+    return [dict(experiment=experiment, factor=factor, level=level, seed=seed, method='abl:recip+pyramid',
+                 scene=str(tr.views[0]), **metrics(tr, f(tr)), **spec_cols(spec))]
+
+
+def nocutoff(ds):
+    df = _run(_nocutoff_task, test_tasks(ds, params(ds)), f'{ds} nocutoff')
+    df.to_csv(results_dir(ds) / 'nocutoff.csv', index=False)
+    print('wrote', results_dir(ds) / 'nocutoff.csv', len(df), 'rows')
+
+
 def timing(ds):
     """Sequential runtimes: base and hard-15deg (cross: 15 deg), 20 seeds."""
     p = params(ds)
@@ -266,12 +282,14 @@ def export(ds):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('dataset', choices=list(DATASETS) + ['cross'])
-    ap.add_argument('stage', choices=['tune', 'main', 'timing', 'export', 'all'])
+    ap.add_argument('stage', choices=['tune', 'main', 'timing', 'export', 'nocutoff', 'all'])
     a = ap.parse_args()
     if a.stage in ('tune', 'all') and a.dataset not in TUNED_ON:
         tune(a.dataset)
     if a.stage in ('main', 'all'):
         main(a.dataset)
+    if a.stage == 'nocutoff':
+        nocutoff(a.dataset)
     if a.stage in ('timing', 'all'):
         timing(a.dataset)
     if a.stage in ('export', 'all'):

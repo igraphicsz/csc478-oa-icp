@@ -230,6 +230,10 @@
    "All": 10.5,
    "Yaw $\\ge$ 30$^\\circ$": 0.0
   },
+  "abl:recip+pyramid": {
+   "All": 43.5,
+   "Yaw $\\ge$ 30$^\\circ$": 18.0
+  },
   "OA-ICP": {
    "All": 48.0,
    "Yaw $\\ge$ 30$^\\circ$": 25.0
@@ -308,7 +312,8 @@
    "Welsch-ICP": 0.0,
    "abl:MAD": 0.0,
    "abl:MAD+pyramid": 0.0,
-   "abl:MAD+recip": 0.0
+   "abl:MAD+recip": 0.0,
+   "abl:recip+pyramid": 0.025
   },
   "domfountain_station2": {
    "CPD": 0.0,
@@ -325,7 +330,8 @@
    "Welsch-ICP": 0.0,
    "abl:MAD": 0.0,
    "abl:MAD+pyramid": 0.0,
-   "abl:MAD+recip": 0.1
+   "abl:MAD+recip": 0.1,
+   "abl:recip+pyramid": 0.525
   },
   "domfountain_station3": {
    "CPD": 0.225,
@@ -342,7 +348,8 @@
    "Welsch-ICP": 0.625,
    "abl:MAD": 0.5,
    "abl:MAD+pyramid": 0.5,
-   "abl:MAD+recip": 0.212
+   "abl:MAD+recip": 0.212,
+   "abl:recip+pyramid": 0.588
   },
   "untermaederbrunnen_station3": {
    "CPD": 0.775,
@@ -359,7 +366,168 @@
    "Welsch-ICP": 0.8,
    "abl:MAD": 0.725,
    "abl:MAD+pyramid": 0.775,
-   "abl:MAD+recip": 0.0
+   "abl:MAD+recip": 0.0,
+   "abl:recip+pyramid": 0.45
+  }
+ },
+ "by_group": {
+  "train sites": {
+   "OA-ICP": {
+    "success": [
+     0.48,
+     0.41,
+     0.55
+    ],
+    "strict": [
+     0.46,
+     0.395,
+     0.53
+    ],
+    "pairs": 5
+   },
+   "ICP": {
+    "success": [
+     0.345,
+     0.27987500000000004,
+     0.41
+    ],
+    "strict": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "pairs": 5
+   },
+   "TrICP-auto": {
+    "success": [
+     0.525,
+     0.45,
+     0.595
+    ],
+    "strict": [
+     0.26,
+     0.2,
+     0.32
+    ],
+    "pairs": 5
+   },
+   "Welsch-ICP": {
+    "success": [
+     0.41,
+     0.345,
+     0.48
+    ],
+    "strict": [
+     0.405,
+     0.34,
+     0.47
+    ],
+    "pairs": 5
+   },
+   "KC": {
+    "success": [
+     0.54,
+     0.47,
+     0.61
+    ],
+    "strict": [
+     0.51,
+     0.44,
+     0.5751249999999992
+    ],
+    "pairs": 5
+   },
+   "CPD": {
+    "success": [
+     0.245,
+     0.185,
+     0.305
+    ],
+    "strict": [
+     0.185,
+     0.13,
+     0.24
+    ],
+    "pairs": 5
+   },
+   "GICP": {
+    "success": [
+     0.56,
+     0.495,
+     0.63
+    ],
+    "strict": [
+     0.56,
+     0.49,
+     0.625
+    ],
+    "pairs": 5
+   },
+   "GeoTransformer": {
+    "success": [
+     0.335,
+     0.27,
+     0.4
+    ],
+    "strict": [
+     0.165,
+     0.115,
+     0.22
+    ],
+    "pairs": 5
+   },
+   "TrICP-fixed": {
+    "success": [
+     0.225,
+     0.17,
+     0.285
+    ],
+    "strict": [
+     0.07,
+     0.04,
+     0.105
+    ],
+    "pairs": 5
+   },
+   "TrICP-auto-inner": {
+    "success": [
+     0.15,
+     0.1,
+     0.20012499999999933
+    ],
+    "strict": [
+     0.09,
+     0.055,
+     0.13
+    ],
+    "pairs": 5
+   },
+   "TrICP-oracle": {
+    "success": [
+     0.14,
+     0.095,
+     0.19
+    ],
+    "strict": [
+     0.075,
+     0.04,
+     0.11
+    ],
+    "pairs": 5
+   },
+   "P2Plane-ICP": {
+    "success": [
+     0.58,
+     0.509875,
+     0.645
+    ],
+    "strict": [
+     0.255,
+     0.195,
+     0.3101249999999993
+    ],
+    "pairs": 5
+   }
   }
  }
 }

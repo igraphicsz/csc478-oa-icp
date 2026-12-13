@@ -64,5 +64,7 @@ def ablation_table(kappa):
         'MAD': lambda tr: M.oa_icp(tr.P, tr.Q, kappa, reciprocal=False, pyramid=False),
         'MAD+recip': lambda tr: M.oa_icp(tr.P, tr.Q, kappa, reciprocal=True, pyramid=False),
         'MAD+pyramid': lambda tr: M.oa_icp(tr.P, tr.Q, kappa, reciprocal=False, pyramid=True, seed=tr.seed),
+        # reciprocal pairs on the pyramid with the cutoff switched off
+        'recip+pyramid': lambda tr: M.oa_icp(tr.P, tr.Q, float('inf'), seed=tr.seed),
         'OA-ICP': lambda tr: M.oa_icp(tr.P, tr.Q, kappa, seed=tr.seed),
     }

@@ -2,7 +2,7 @@
 
     python analysis.py <bunny|semantic3d|semantic3d_test|cross>
 
-Reads  ../results/<ds>/{main,timing,tuning}.csv
+Reads  ../results/<ds>/{main,timing,tuning,nocutoff}.csv
 Writes ../figures/<ds>_*.pdf|png, ../report/tables/<ds>_*.tex,
        ../results/<ds>/numbers.json
 Intervals are 95% percentile bootstrap intervals over trials (2,000
@@ -38,9 +38,10 @@ LABELS = {'OA-ICP': 'OA-ICP (ours)', 'ICP': 'ICP', 'TrICP-fixed': 'TrICP fixed',
 SHORT = {'OA-ICP': 'OA', 'ICP': 'ICP', 'TrICP-auto': 'TrA', 'Welsch-ICP': 'Wel', 'KC': 'KC',
          'CPD': 'CPD', 'GICP': 'GICP', 'GeoTransformer': 'GeoT', 'TrICP-fixed': 'TrF',
          'TrICP-auto-inner': 'TrAi', 'TrICP-oracle': 'TrO', 'P2Plane-ICP': 'P2Pl'}
-ABLATION = ['abl:MAD', 'abl:MAD+pyramid', 'abl:MAD+recip', 'OA-ICP']
+ABLATION = ['abl:MAD', 'abl:MAD+pyramid', 'abl:MAD+recip', 'abl:recip+pyramid', 'OA-ICP']
 ABL_LABELS = {'abl:MAD': 'MAD cutoff only', 'abl:MAD+pyramid': '+ pyramid',
-              'abl:MAD+recip': '+ reciprocal', 'OA-ICP': '+ reciprocal + pyramid (OA-ICP)'}
+              'abl:MAD+recip': '+ reciprocal', 'abl:recip+pyramid': 'reciprocal + pyramid, no cutoff',
+              'OA-ICP': '+ reciprocal + pyramid (OA-ICP)'}
 INK, MUTED, GRID = '#1f1f1e', '#6b6a64', '#e4e3de'
 RNG = np.random.default_rng(0)
 B = 2000
@@ -273,8 +274,10 @@ def table_ablation(ds, df):
 
 
 def paired(df, a, b, mask=None):
+    """Paired difference in success, a - b, over distinct trials: the base
+    condition appears in all four sweeps but is counted once."""
     d = df if mask is None else df[mask]
-    key = ['factor', 'level', 'seed']
+    key = [c for c in SPEC_COLS + ['spec_pair'] if c in d.columns and c != 'method']
     pa = d[d.method == a].drop_duplicates(key).set_index(key).success.astype(float)
     pb = d[d.method == b].drop_duplicates(key).set_index(key).success.astype(float)
     diff = (pa - pb.reindex(pa.index)).dropna().values
@@ -284,6 +287,9 @@ def paired(df, a, b, mask=None):
 def main(ds):
     R = ROOT / 'results' / ds
     df = pd.read_csv(R / 'main.csv')
+    if (R / 'nocutoff.csv').exists() and 'abl:recip+pyramid' not in set(df.method):
+        # the no-cutoff ablation, run after main.csv (run_experiments.py <ds> nocutoff)
+        df = pd.concat([df, pd.read_csv(R / 'nocutoff.csv')], ignore_index=True)
     df['lvn'] = pd.to_numeric(df.level, errors='coerce')
     if ds == 'cross':
         df['lvn'] = df.spec_rot_deg

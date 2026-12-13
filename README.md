@@ -40,7 +40,7 @@ code/
     features.py              the 18 pair features used by the learned selection
     evaluate.py              success / strict success and error metrics, the method table
     paths.py                 where the Semantic3D data lives (SEMANTIC3D_DIR)
-  run_experiments.py         all classical experiments: tune, main, timing, export
+  run_experiments.py         all classical experiments: tune, main, timing, export, nocutoff
   download_semantic3d.py     download the Semantic3D scans
   prepare_semantic3d.py      unpack and voxelise them (5 cm)
   crossstation.py            reference poses for the real station pairs
@@ -150,6 +150,10 @@ python run_experiments.py semantic3d_test all   # reuses semantic3d's parameters
 python run_experiments.py cross all             # reuses semantic3d's parameters (~15 min)
 ```
 
+The ablation row "OA-ICP, no cutoff" was added after the saved `main.csv` files were written. A new
+`main` run includes it; for the saved results it is in `results/<dataset>/nocutoff.csv`, written by
+`python run_experiments.py <dataset> nocutoff` (under a minute each), and `analysis.py` reads it.
+
 The real station pairs need reference poses. They are already in `results/crossstation_ref.json`.
 To recompute and re-verify them (about 15 min), run `python crossstation.py`; it should give the
 same five verified pairs.
@@ -210,7 +214,7 @@ These are the same commands as in Level A.
 | Unseen sites | `figures/semantic3d_test_success_sweeps.pdf` | `analysis.py semantic3d_test` |
 | Real station pairs | `figures/cross_success.pdf` | `analysis.py cross` |
 | Runtime | `figures/semantic3d_runtime.pdf` | `analysis.py semantic3d` (from `timing.csv`) |
-| Ablation per benchmark (long version) | `report/tables/{bunny,semantic3d}_ablation.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
+| Ablation per benchmark (long version) | `report/tables/{bunny,semantic3d}_ablation.tex` | `analysis.py bunny`, `analysis.py semantic3d` (the no-cutoff row from `nocutoff.csv`) |
 | Overlap estimate | `figures/bunny_rho.pdf` | `analysis.py bunny` |
 | Success and failure examples | `figures/example_hard.pdf`, `figures/failure_rot60.pdf` | `qualitative.py` |
 | Table III and Fig. 5: learned selection | `report/tables/learned.tex`, `figures/learned_success.pdf` | `learned_analysis.py` |
@@ -230,6 +234,7 @@ In the report's LaTeX project, the figures are in `figures/` and the tables are 
 | `results/<dataset>/main.csv` | one row per trial and method: condition, seed, rotation / translation / RMS error, success, strict success, iterations, runtime, overlap estimates |
 | `results/<dataset>/tuning.csv`, `tuning.json` | development-set search and the chosen parameters (κ, trim ratio, CPD w, GICP / point-to-plane distance factor) |
 | `results/<dataset>/timing.csv` | sequential runtimes on an idle machine (not run for `semantic3d_test`) |
+| `results/<dataset>/nocutoff.csv` | the same columns for the ablation "OA-ICP, no cutoff" (reciprocal pairs on the pyramid, no MAD cutoff) |
 | `results/<dataset>/numbers.json` | the numbers quoted in the report |
 | `results/crossstation_ref.json` | verified reference poses for the real station pairs |
 | `results/<dataset>/learned/` | learned selection: teacher checks, dev / test results, trained models, thresholds |

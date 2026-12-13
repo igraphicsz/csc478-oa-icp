@@ -23,7 +23,8 @@ LABELS = {'OA-ICP': 'OA-ICP (ours)', 'ICP': 'ICP', 'TrICP-fixed': 'TrICP fixed',
 ORDER = ['ICP', 'TrICP-fixed', 'TrICP-auto', 'TrICP-auto-inner', 'TrICP-oracle', 'Welsch-ICP', 'KC',
          'CPD', 'P2Plane-ICP', 'GICP', 'GeoTransformer', 'OA-ICP']
 ABL_LABELS = {'abl:MAD': 'MAD cutoff only', 'abl:MAD+pyramid': '+ pyramid',
-              'abl:MAD+recip': '+ reciprocal', 'OA-ICP': '+ both (OA-ICP)'}
+              'abl:MAD+recip': '+ reciprocal', 'abl:recip+pyramid': 'OA-ICP, no cutoff',
+              'OA-ICP': '+ both (OA-ICP)'}
 
 
 def overall():
