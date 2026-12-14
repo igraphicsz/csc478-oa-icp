@@ -1,4 +1,4 @@
-"""Figures, LaTeX tables and headline numbers for one dataset.
+"""Summarise one benchmark and generate its figures and LaTeX tables.
 
     python analysis.py <bunny|semantic3d|semantic3d_test|cross>
 
@@ -75,7 +75,7 @@ def boot_ci(x, stat=np.mean):
 
 
 def unique_trials(d):
-    """The base condition appears in all four sweeps; count each trial once.
+    """Count the shared baseline once across the four sweeps.
     A trial is identified by its spec (and, for real pairs, the pair) and seed."""
     cols = [c for c in SPEC_COLS + ['spec_pair'] if c in d.columns]
     return d.drop_duplicates(cols)

@@ -1,4 +1,4 @@
-"""Where the large Semantic3D data lives (not in git).
+"""Resolve the local path to the external Semantic3D scans.
 
 Set SEMANTIC3D_DIR to choose. Otherwise the first that exists of
   <repo>/data/semantic3d        (the default on a new machine)

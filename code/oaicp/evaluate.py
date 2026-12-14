@@ -1,4 +1,4 @@
-"""Metrics (proposal, section 5.3) and the method table used by the experiments."""
+"""Compute registration metrics and map method names to implementations."""
 import numpy as np
 
 from . import methods as M

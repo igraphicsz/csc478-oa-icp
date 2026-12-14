@@ -1,4 +1,4 @@
-"""Self-supervised learned correspondence selection (bunny, Semantic3D).
+"""Train and evaluate correspondence classifiers on the bunny and Semantic3D.
 
     python learned_selection.py [--dataset bunny|semantic3d|semantic3d_test] [--n-train 100]
                                 [--stage all|labels|train|dev|dev_refine|test]
@@ -11,7 +11,8 @@ Design: ../docs/learned_selection.md. Stages:
           reference) from the same trials.
   train   gradient-boosting classifiers: 'ssl' (teacher labels) and 'gt'.
   dev     pick the probability threshold on dev seeds 1000-1019.
-  test    run Learned-ICP on test trials (rotation sweep + base) and compare
+  dev_refine  compare the selected models with and without refinement.
+  test    run Learned-ICP on test trials (rotation sweep and combined conditions) and compare
           with the stored results of the other methods on identical trials.
 Writes ../results/<dataset>/learned/. For semantic3d the test also runs the
 real station pairs (never used for training or tuning). semantic3d_test (unseen
@@ -200,7 +201,7 @@ def _eval_task(args):
     for name, kind, thr in variants:
         res = M.learned_icp(tr.P, tr.Q, _model(kind), thr=thr, seed=seed)
         if name.endswith('+refine'):
-            # post-hoc variant: OA-ICP at full resolution from the learned pose
+            # Refine in the transformed frame, then compose both poses.
             ref = M.oa_icp(tr.P @ res.R.T + res.t, tr.Q, kappa=KAPPA, pyramid=False, seed=seed)
             res.R, res.t = ref.R @ res.R, ref.R @ res.t + ref.t
             res.runtime += ref.runtime

@@ -1,25 +1,20 @@
-# Direction 1: self-supervised learned correspondence selection (design)
+# Self-supervised correspondence selection
 
-Status: design written 30 Nov 2026; a small bunny prototype is implemented (section 11).
+These notes record the design and prototype runs from 30 November and 1 December 2026.
+For the final settings and reproduction commands, see README.md. The early experiments
+below used different training budgets and evaluation subsets.
 
-## 1. Motivation (from our own results)
+## 1. Why learn a selection rule?
 
-OA-ICP selects correspondences with very high precision once it has converged (median precision
-0.995 on the bunny, 0.96 on Semantic3D) but with low recall (about 0.5), and it fails when the start
-pose is poor (bunny: 40% success at 45°, 3% at 60°; Semantic3D: 23% and 7%). The failure happens in
-the first iterations, when the reciprocal test and the MAD cutoff, both hand-designed, keep few and
-badly placed pairs (report, Fig. 7). Kernel methods survive poor starts because they keep many soft
-pairs, but they are slow and imprecise.
+OA-ICP selected precise matches after convergence (median precision 0.995 on the bunny and
+0.96 on Semantic3D), but recall was about 0.5. Increasing the initial rotation from 45 to
+60 degrees reduced success from 40% to 3% on the bunny and from 23% to 7% on Semantic3D.
+Early iterations often retained too few well-distributed pairs to recover the pose.
 
-Idea: use OA-ICP's own converged solutions as a free teacher. Every pair the teacher can explain at
-its final pose is a positive example; every pair it cannot is a negative. A small classifier learns,
-from local geometry only, which nearest-neighbour pairs are reliable **at any pose, including the poor
-early ones**, and replaces the hand-designed cutoff. No human labels and no ground truth are used for
-training.
-
-This also answers the instructor's question on prior work: OA-ICP is a combination of known rules;
-a selection rule learned without labels is a step beyond it, and differs from kernel methods by
-learning the weights from data instead of fixing a Gaussian kernel.
+We used the final pose of an accepted OA-ICP run to label candidate matches at earlier
+iterations and at perturbed poses. A classifier could then learn from local geometry
+which matches were likely to agree with the final pose. The teacher can still be wrong
+when both registration directions converge to the same incorrect alignment.
 
 ## 2. Research questions and hypotheses
 
@@ -34,7 +29,7 @@ learning the weights from data instead of fixing a Gaussian kernel.
 
 As in the main study, hypotheses are kept in the report only if the measurements support them.
 
-## 3. Data and splits (no leakage)
+## 3. Training, development and test splits
 
 | Use | Bunny | Semantic3D |
 |---|---|---|
@@ -140,7 +135,7 @@ about 5-10 min per dataset on 20 workers; feature extraction about as much; trai
 boosting model on 2 million rows takes a few minutes on CPU. Two days of work including evaluation
 and writing, mostly on the CPU; no GPU needed.
 
-## 9. Risks and how to see them
+## 9. Failure modes and checks
 
 - **Teacher noise:** wrong but self-consistent teacher solutions (symmetric shapes, flat ground)
   create confidently wrong labels. Measure the accepted trials' true error on the synthetic data and
@@ -151,7 +146,7 @@ and writing, mostly on the CPU; no GPU needed.
   the real station pairs (no synthetic outliers) before claiming robustness.
 - **Overfitting to the eight scans:** the scene-level split in phase 2 answers this.
 
-## 10. Related work to read and cite (check details before citing)
+## 10. Reading list for the prototype
 
 - Self-supervised learning from a robust classical estimator as teacher: H. Yang, W. Dong, L. Carlone,
   V. Koltun, "Self-supervised Geometric Perception", CVPR 2021 (pseudo-labels from robust registration

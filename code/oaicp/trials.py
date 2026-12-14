@@ -1,4 +1,4 @@
-"""Repeatable trial generator (proposal, section 3.3).
+"""Generate reproducible Stanford Bunny registration trials.
 
 Each trial is two partial scans of the course bunny (code/data/icp_bunny.npz,
 from the tutorial's tut/assets/; 8,000 points with normals, in cm) seen from

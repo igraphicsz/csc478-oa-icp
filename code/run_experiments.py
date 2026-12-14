@@ -1,4 +1,4 @@
-"""Run the project's experiments and write CSV files to ../results/<dataset>/.
+"""Run registration experiments and write per-trial results to ../results/<dataset>/.
 
     python run_experiments.py <dataset> <stage>
 

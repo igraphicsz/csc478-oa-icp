@@ -1,4 +1,4 @@
-"""Pictures of the data for the slides: what a scan and a trial look like.
+"""Plot sample scans and registration trials for the presentation.
 
     python dataset_figures.py [bunny|sites|pairs|all]
 

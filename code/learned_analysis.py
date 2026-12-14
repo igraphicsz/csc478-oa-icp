@@ -1,4 +1,4 @@
-"""Figure, table and numbers for the self-supervised selection extension.
+"""Compare learned and classical methods on matched test trials.
 
     python learned_analysis.py
 

@@ -1,4 +1,4 @@
-"""Combined tables for the 8-page conference version of the report.
+"""Build the cross-benchmark comparison and ablation tables.
 
     python report_tables.py
 

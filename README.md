@@ -2,18 +2,14 @@
 
 CSC478 term project, Harris, Peiqi Zuo (December 2026).
 
-ICP pairs every source point with its nearest target point, so it breaks when two scans only partly
-overlap or contain outliers. **OA-ICP** selects correspondences with three known rules: reciprocal
-nearest neighbours, a median/MAD residual cutoff recomputed at every iteration, and a three-level
-coarse-to-fine pyramid. It needs no overlap ratio as input. We compare it with eleven methods on
-four benchmarks:
+OA-ICP registers two point clouds without an overlap estimate. At each resolution it keeps
+mutual nearest neighbours and rejects matches with large residuals. The cutoff depends on
+the median and median absolute deviation of the current residuals.
 
-- trimmed ICP variants;
-- kernel correlation, CPD and Welsch-kernel ICP;
-- Generalized ICP and point-to-plane ICP;
-- the pretrained GeoTransformer.
-
-We also add a self-supervised extension that learns which pairs to trust.
+We compare OA-ICP with eleven methods, including trimmed ICP variants, kernel correlation,
+CPD, Welsch-kernel ICP, Generalized ICP, point-to-plane ICP and pretrained GeoTransformer.
+For the learned variant, we train a classifier on matches labelled by OA-ICP and test it
+with and without a final full-resolution refinement pass.
 
 | Benchmark | Trials | What it tests |
 |---|---|---|
@@ -22,10 +18,11 @@ We also add a self-supervised extension that learns which pairs to trust.
 | `semantic3d_test` | 600 | the same 600 trials on 3 other Semantic3D sites, never used for tuning or training |
 | `cross` | 200 | 5 real Semantic3D station pairs with verified reference poses |
 
-All methods run on identical trials, generated from fixed seeds. The report explains the method,
-protocol and results; this file explains how to run the code.
-
----
+Fixed seeds give each method the same point clouds and starting poses for a given trial.
+Each controlled benchmark has 600 runs. The main comparison counts the shared baseline once
+and excludes the combined conditions, leaving 450 distinct trials. The ablation includes
+the combined conditions. The learned model uses the rotation sweep and combined conditions
+(210 trials per controlled benchmark) and all 200 real-pair trials.
 
 ## 1. Layout
 
@@ -64,7 +61,6 @@ requirements.txt             Python packages, pinned
 Not in the repository: the Semantic3D data (about 4 GB, downloaded in step 3.2) and the
 learned-selection label files (`results/*/learned/labels_*.npz`, 15–47 MB each, rebuilt by step 3.5).
 
----
 
 ## 2. Requirements
 
@@ -85,7 +81,6 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
----
 
 ## 3. How to reproduce
 
@@ -201,31 +196,31 @@ runs one of them.
 
 These are the same commands as in Level A.
 
----
 
 ## 4. Where each part of the report comes from
 
 | In the report | File | Made by |
 |---|---|---|
+| Fig. 1: one OA-ICP iteration | drawn in the LaTeX source (TikZ) | |
 | Table I: all methods on the four benchmarks | `report/tables/overall_all.tex` | `report_tables.py` (after `analysis.py` on all four) |
-| Table II: ablation | `report/tables/ablation_all.tex` | `report_tables.py` |
-| Overall results per benchmark (long version) | `report/tables/{bunny,semantic3d,semantic3d_test,cross}_overall.tex` | `analysis.py <dataset>` |
-| Success against overlap, outliers, noise, start rotation | `figures/{bunny,semantic3d}_success_sweeps.pdf`, `report/tables/{bunny,semantic3d}_success.tex` | `analysis.py bunny`, `analysis.py semantic3d` |
-| Unseen sites | `figures/semantic3d_test_success_sweeps.pdf` | `analysis.py semantic3d_test` |
-| Real station pairs | `figures/cross_success.pdf` | `analysis.py cross` |
-| Runtime | `figures/semantic3d_runtime.pdf` | `analysis.py semantic3d` (from `timing.csv`) |
-| Ablation per benchmark (long version) | `report/tables/{bunny,semantic3d}_ablation.tex` | `analysis.py bunny`, `analysis.py semantic3d` (the no-cutoff row from `nocutoff.csv`) |
-| Overlap estimate | `figures/bunny_rho.pdf` | `analysis.py bunny` |
-| Success and failure examples | `figures/example_hard.pdf`, `figures/failure_rot60.pdf` | `qualitative.py` |
+| Fig. 2: success against overlap, outliers, noise, start rotation | `figures/{bunny,semantic3d}_success_sweeps.pdf` | `analysis.py bunny`, `analysis.py semantic3d` |
+| Fig. 3: real station pairs | `figures/cross_success.pdf` | `analysis.py cross` |
+| Fig. 4: failure example | `figures/failure_rot60.pdf` | `qualitative.py` |
+| Table II: ablation | `report/tables/ablation_all.tex` | `report_tables.py` (the no-cutoff row from `nocutoff.csv`) |
 | Table III and Fig. 5: learned selection | `report/tables/learned.tex`, `figures/learned_success.pdf` | `learned_analysis.py` |
 | Numbers quoted in the text (with 95% bootstrap intervals) | `results/<dataset>/numbers.json`, `results/learned_numbers.json` | `analysis.py`, `learned_analysis.py` |
-| Tuned parameters (appendix) | `results/<dataset>/tuning.json` | `run_experiments.py <dataset> tune` |
+| Tuned parameters (Section IV) | `results/<dataset>/tuning.json` | `run_experiments.py <dataset> tune` |
+
+`analysis.py` also writes material that is not in the 8-page report: per-benchmark tables
+(`report/tables/<dataset>_{overall,success,ablation}.tex`), the unseen-sites sweep
+(`figures/semantic3d_test_success_sweeps.pdf`), the runtime plot (`figures/semantic3d_runtime.pdf`)
+and the overlap-estimate plot (`figures/bunny_rho.pdf`); `qualitative.py` also draws
+`figures/example_hard.pdf`.
 
 In the report's LaTeX project, the figures are in `figures/` and the tables are in `tables/` next to
 `main.tex`. After rebuilding, copy the `.pdf` files from `figures/` and the `.tex` files from
 `report/tables/` there.
 
----
 
 ## 5. Results files
 
@@ -240,7 +235,6 @@ In the report's LaTeX project, the figures are in `figures/` and the tables are 
 | `results/<dataset>/learned/` | learned selection: teacher checks, dev / test results, trained models, thresholds |
 | `results/learned_numbers.json` | the learned selection's numbers quoted in the report |
 
----
 
 ## 6. Protocol in brief
 
@@ -256,7 +250,6 @@ In the report's LaTeX project, the figures are in `figures/` and the tables are 
   per-trial errors and success flags. Runtimes depend on the machine. GeoTransformer on a GPU can
   differ in the last digits.
 
----
 
 ## 7. Settings and troubleshooting
 
@@ -278,7 +271,6 @@ In the report's LaTeX project, the figures are in `figures/` and the tables are 
 - **Slurm:** wrap a command in a job, for example
   `sbatch -c 24 --mem=32G --wrap "cd code && python run_experiments.py semantic3d main"`.
 
----
 
 ## 8. Data, third-party code and AI use
 
@@ -292,5 +284,5 @@ In the report's LaTeX project, the figures are in `figures/` and the tables are 
 - **GeoTransformer** (Qin et al., CVPR 2022): the authors' code at a pinned commit, with their
   released weights. It is installed by the setup script and not copied into this repository.
 - **Libraries:** Open3D (GICP, point-to-plane ICP, FPFH / RANSAC) and probreg (CPD).
-- **AI use:** Claude (Anthropic) helped write the code and run the experiments. See the report's
-  "Use of AI tools" paragraph.
+- **AI use:** Claude (Anthropic) helped with implementation, experiments, figures and writing.
+  Codex (OpenAI) helped review the code and statistics and edit the report, comments and documentation.

@@ -1,11 +1,9 @@
-"""The registration methods compared in the project.
+"""Point-to-point ICP variants and their correspondence rules.
 
-All methods share one loop (`_register`): nearest-neighbour matching with a
+The variants in this module share one loop (`_register`): nearest-neighbour matching with a
 cKDTree, a correspondence-selection rule, the SVD (Kabsch) update, and the same
 stopping rule (relative change of the selected pairs' mean squared error below
-TOL, or MAX_ITER iterations, per pyramid level). Only the selection rule and
-the optional pyramid differ, so correspondence selection is the experimental
-variable (proposal, section 5.1).
+TOL, or MAX_ITER iterations, per pyramid level). Each variant supplies a selection rule and can run at one or more resolutions.
 
 Methods
   icp            all nearest-neighbour pairs (Besl and McKay)
@@ -101,7 +99,7 @@ def select_mad(kappa, reciprocal):
         r = d[cand]
         m = np.median(r)
         s = MAD_SCALE * np.median(np.abs(r - m))
-        tau = m + kappa * s
+        tau = m + kappa * s if np.isfinite(kappa) else np.inf   # inf * 0 would be nan
         ctx['rho_tau'] = float(np.mean(d <= tau))   # all NN pairs under the cutoff
         return cand[r <= tau]
     return rule
@@ -230,7 +228,7 @@ def oa_icp(P, Q, kappa=2.0, reciprocal=True, pyramid=True, record=False, seed=0,
                      needs_tree_P=reciprocal, record=record, seed=seed)
 
 
-# ---------------------------------------------------------------- learned selection (prototype)
+# ---------------------------------------------------------------- learned correspondence selection
 
 def select_learned(model, thr=0.5, min_keep=MIN_PAIRS):
     """Keep pairs whose predicted inlier probability is >= thr (see
